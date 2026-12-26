@@ -79,7 +79,7 @@
 
   <main class="container">
     <div id="errorBanner" class="error-box hidden"></div>
-    <div id="loadingBox" class="card" style="text-align:center;color:var(--gold);font-weight:700;">Scanning 5000-depth orderbook, swing pools & markets...</div>
+    <div id="loadingBox" class="card" style="text-align:center;color:var(--gold);font-weight:700;">Scanning dominance flow, 5000-depth orderbook & markets...</div>
 
     <section id="tab-markets" class="hidden">
       <input type="text" id="marketSearch" class="search-box" placeholder="Search all coins (BTC, ETH, SOL, SUI...)" oninput="renderMarkets()" />
@@ -114,7 +114,7 @@
       <div class="card">
         <div class="section-tag">01 CHART VISION</div>
         <div class="section-title">Upload TradingView / Binance Screenshot</div>
-        <p class="reason" style="margin-bottom:12px;">Preview any screenshot and cross-check against live indicators, orderbook walls & swing liquidity pools.</p>
+        <p class="reason" style="margin-bottom:12px;">Preview any screenshot and cross-check against live dominance flow, indicators, orderbook walls & swing liquidity pools.</p>
         <input type="file" id="chartUpload" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
         <button class="btn-gold" onclick="document.getElementById('chartUpload').click()">Upload Chart Screenshot</button>
         <div id="uploadPreviewWrap" class="hidden" style="margin-top:12px;">
@@ -284,6 +284,23 @@ function detectSwingLiquidityPools(candles, price) {
   else if (swingLowPool) swingTarget = "LOW POOL";
   return { swingHighPool, swingLowPool, swingTarget };
 }
+function calcDominance(candles) {
+  const r10 = candles.slice(-10), r3 = candles.slice(-3);
+  let buyUsd = 0, totUsd = 0, b3 = 0, t3 = 0;
+  r10.forEach(c => { buyUsd += (c.tb || 0) * c.c; totUsd += (c.v || 0) * c.c; });
+  r3.forEach(c => { b3 += (c.tb || 0); t3 += (c.v || 0); });
+  const buyerPct = totUsd > 0 ? Math.round((buyUsd / totUsd) * 100) : 50;
+  const sellerPct = 100 - buyerPct;
+  const buyer3Pct = t3 > 0 ? Math.round((b3 / t3) * 100) : 50;
+  const netUsd = buyUsd - (totUsd - buyUsd);
+  const netText = (netUsd >= 0 ? "+" : "-") + fmtUsd(Math.abs(netUsd));
+  let label = "CONTESTED", color = "var(--gold)";
+  if (buyerPct >= 54) { label = "BUYERS DOMINATING"; color = "var(--green)"; }
+  else if (buyerPct <= 46) { label = "SELLERS DOMINATING"; color = "var(--red)"; }
+  else if (buyer3Pct >= 55) { label = "BUYERS SHIFTING ↑"; color = "#4ADE80"; }
+  else if (buyer3Pct <= 45) { label = "SELLERS SHIFTING ↓"; color = "#F87171"; }
+  return { buyerPct, sellerPct, buyer3Pct, netText, label, color };
+}
 function detectInstitutionalSweepCHoCH(candles, atr, volSma) {
   if (candles.length < 50 || atr <= 0 || volSma <= 0) return null;
   const prior = candles.slice(-45, -4), liqLow = Math.min(...prior.map(x => x.l)), liqHigh = Math.max(...prior.map(x => x.h));
@@ -328,6 +345,7 @@ function buildVerdict(symbol, tf, candles, htfCandles, btcDir, fng, liq, chg24h)
   const closes = candles.map(x => x.c), vols = candles.map(x => x.v), price = closes[closes.length - 1];
   const e10 = calcEMA(closes, 10), e20 = calcEMA(closes, 20), s50 = calcSMA(closes, 50);
   const rsiArr = calcRSI(closes, 14), macd = calcMACD(closes), atr = calcATR(candles, 14), bb = calcBB(closes), volSma = calcSMA(vols, 20).pop();
+  const dom = calcDominance(candles);
   const impulse = detectImpulseDisplacement(candles, atr, volSma);
   const sweepChoch = impulse ? null : detectInstitutionalSweepCHoCH(candles, atr, volSma);
   const ltfDir = detectDirection(candles), htfDir = detectDirection(htfCandles);
@@ -342,7 +360,7 @@ function buildVerdict(symbol, tf, candles, htfCandles, btcDir, fng, liq, chg24h)
   const macdPass = (isBull && ((macd.macdLine.slice(-1)[0] > macd.signalLine.slice(-1)[0] && macdH > 0) || ((impulse || sweepChoch) && macdTurn))) || (isBear && ((macd.macdLine.slice(-1)[0] < macd.signalLine.slice(-1)[0] && macdH < 0) || ((impulse || sweepChoch) && macdTurn)));
   const volRatio = volSma > 0 ? vols[vols.length - 1] / volSma : 1, volPass = volRatio >= 1.05 || candles.slice(-3).some(x => x.v > volSma * 1.25);
   const lastC = candles[candles.length - 1], takerRatio = lastC.v > 0 ? lastC.tb / lastC.v : 0.5;
-  const flowPass = (isBull && (takerRatio > 0.51 || liq.obImb > 1.05)) || (isBear && (takerRatio < 0.49 || liq.obImb < 0.95));
+  const flowPass = (isBull && (takerRatio > 0.51 || dom.buyerPct >= 52 || liq.obImb > 1.05)) || (isBear && (takerRatio < 0.49 || dom.sellerPct >= 52 || liq.obImb < 0.95));
   const sentPass = (isBull && fng >= 35) || (isBear && fng <= 65) || !!sweepChoch;
   const macroPass = symbol.startsWith("BTC") || dir === btcDir || btcDir === "RANGING";
   const structConf = impulse ? "IMPULSE BREAKOUT CONFIRMED" : sweepChoch ? "INSTITUTIONAL SWEEP + CHoCH" : checkBreakoutFakeout(candles, dir);
@@ -368,7 +386,7 @@ function buildVerdict(symbol, tf, candles, htfCandles, btcDir, fng, liq, chg24h)
     { name:"Moving Average (SMA 50)", detail:`Price vs SMA50 (${fmt(s50L)})`, passed:maPass },
     { name:"RSI(14) Momentum", detail:`RSI: ${Math.round(rsiL)}`, passed:rsiPass },
     { name:"MACD(12,26,9) Confirmation", detail:`Histogram: ${macdH.toFixed(4)}`, passed:macdPass },
-    { name:"Volume & Orderbook Liquidity", detail:`Vol ${volRatio.toFixed(2)}x | OB Imb ${liq.obImb.toFixed(2)}`, passed:volPass && flowPass },
+    { name:"Volume & Dominance Flow", detail:`${dom.label} (${dom.buyerPct}% Buy) | Vol ${volRatio.toFixed(2)}x`, passed:volPass && flowPass },
     { name:"Sentiment & BTC Macro", detail:`Fear&Greed: ${fng} | BTC: ${btcDir}`, passed:sentPass && macroPass },
     { name:"Breakout / Sweep / CHoCH", detail:structConf, passed:structPass },
     { name:"FVG / OB / Sweep Entry", detail:pattern, passed:smcPass },
@@ -381,8 +399,8 @@ function buildVerdict(symbol, tf, candles, htfCandles, btcDir, fng, liq, chg24h)
   if (critical && passedCount >= 7 && isBear) signal = "SELL SHORT";
   const facets = { TREND:(emaPass && maPass)?92:(emaPass||impulse||sweepChoch)?76:35, MOMENTUM:(rsiPass && macdPass)?90:(rsiPass||macdPass)?64:30, REGIME:bb.bw>0.03?82:55, RISK:riskPass?94:40, VOLUME:volPass?85:42, SENTIMENT:sentPass?78:45, FLOW:flowPass?84:48, MACRO:macroPass?88:40 };
   const missing = checks.filter(c => !c.passed).map(c => c.name).slice(0, 3).join(", "), triggerText = structPass ? `${pattern} + ${structConf}` : pattern;
-  const reasoning = signal === "WAIT" ? `Market is ${dir} on ${tf}. Swing target: ${liq.swingTarget}. Waiting for: ${missing || "confluence"}.` : `${signal} confirmed via ${triggerText}. Swing target: ${liq.swingTarget}.`;
-  return { symbol, tf, price, chg24h, dir, signal, confidence, pattern, structConf, entry, sl, tp1, tp2, tp3, posSize:10/riskDist, liq, checks, facets, reasoning, nearFvg, nearOb, candles, e10, e20, trackRecord:runBacktest(candles) };
+  const reasoning = signal === "WAIT" ? `Market is ${dir} on ${tf}. ${dom.label} (${dom.netText}). Waiting for: ${missing || "confluence"}.` : `${signal} confirmed via ${triggerText}. ${dom.label} (${dom.netText}).`;
+  return { symbol, tf, price, chg24h, dir, signal, confidence, pattern, structConf, entry, sl, tp1, tp2, tp3, posSize:10/riskDist, liq, dom, checks, facets, reasoning, nearFvg, nearOb, candles, e10, e20, trackRecord:runBacktest(candles) };
 }
   async function fetchKlines(symbol, interval, limit = 260) {
   const res = await fetch(`${BASE_URL}/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`);
@@ -459,7 +477,7 @@ function renderMarkets() {
 function renderSignals() {
   document.getElementById("signalsList").innerHTML = state.signals.map(v => {
     const cls = v.signal === "BUY LONG" ? "sig-BUY" : v.signal === "SELL SHORT" ? "sig-SELL" : "sig-WAIT";
-    return `<div class="card" style="cursor:pointer;" onclick="selectCoin('${v.symbol}')"><div class="verdict-header"><div><div style="font-weight:800;font-size:16px;">${v.symbol} • ${v.dir}</div><div class="sub">${v.pattern} | ${v.structConf}</div><div class="sub">Entry: $${fmt(v.entry)} | SL: $${fmt(v.sl)} | TP2: $${fmt(v.tp2)}</div></div><div style="text-align:right;"><span class="sig-badge ${cls}">${v.signal}</span><div style="color:var(--gold);font-size:12px;font-weight:800;margin-top:6px;">${v.confidence}% Conf.</div></div></div></div>`;
+    return `<div class="card" style="cursor:pointer;" onclick="selectCoin('${v.symbol}')"><div class="verdict-header"><div><div style="font-weight:800;font-size:16px;">${v.symbol} • ${v.dir}</div><div class="sub">${v.pattern} | ${v.dom.label} (${v.dom.buyerPct}% Buy)</div><div class="sub">Entry: $${fmt(v.entry)} | SL: $${fmt(v.sl)} | TP2: $${fmt(v.tp2)}</div></div><div style="text-align:right;"><span class="sig-badge ${cls}">${v.signal}</span><div style="color:var(--gold);font-size:12px;font-weight:800;margin-top:6px;">${v.confidence}% Conf.</div></div></div></div>`;
   }).join("");
 }
 function renderEdge() {
@@ -488,6 +506,15 @@ function renderEdge() {
         <div><div class="stat-label">1% RISK SIZE</div><div class="stat-val" style="color:var(--gold)">${v.posSize.toFixed(3)}</div></div>
       </div>
       <div class="divider"></div>
+      <div class="section-tag">LIVE INSTITUTIONAL DOMINANCE (10-CANDLE TAKER FLOW)</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;margin-bottom:6px;gap:4px;">
+        <span style="color:var(--green);">BUY ${v.dom.buyerPct}%</span>
+        <span style="color:${v.dom.color};">${v.dom.label} (${v.dom.netText})</span>
+        <span style="color:var(--red);">SELL ${v.dom.sellerPct}%</span>
+      </div>
+      <div style="height:8px;width:100%;background:var(--red);border-radius:999px;overflow:hidden;margin-bottom:12px;">
+        <div style="height:100%;width:${v.dom.buyerPct}%;background:var(--green);"></div>
+      </div>
       <div class="section-tag">INSTITUTIONAL LIQUIDITY (5000-OB + CHART SWING POOLS)</div>
       <div class="grid-3">
         <div><div class="stat-label">OB ASK WALL</div><div class="stat-val" style="color:var(--red);font-size:11px;">${askTxt}</div></div>
