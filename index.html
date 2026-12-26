@@ -7,6 +7,8 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="logo.png" />
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
+  <script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
+  <script src="https://s3.tradingview.com/tv.js"></script>
   <title>FINZARO WEALTH • Advanced Trading Strategy PRO</title>
   <style>
     :root {
@@ -67,6 +69,8 @@
     .stat-val { font-size: 13px; font-weight: 800; margin-top: 3px; }
     .section-tag { font-size: 11px; color: var(--gold); font-weight: 800; letter-spacing: 0.8px; margin-bottom: 6px; }
     .section-title { font-size: 17px; font-weight: 800; margin-bottom: 10px; }
+    #lwChartBox { width: 100%; height: 290px; border-radius: 10px; overflow: hidden; }
+    #tvProContainer { width: 100%; height: calc(100vh - 175px); min-height: 450px; border-radius: 12px; overflow: hidden; }
     canvas { width: 100%; display: block; border-radius: 10px; }
     .check-item {
       display: flex; align-items: center; gap: 12px;
@@ -95,15 +99,15 @@
     .bottom-nav {
       position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
       background: var(--card); border-top: 1px solid var(--border);
-      display: flex; justify-content: space-around; padding: 8px 4px 12px;
+      display: flex; justify-content: space-around; padding: 8px 2px 12px;
     }
     .nav-btn {
       background: none; border: none; color: var(--muted);
       display: flex; flex-direction: column; align-items: center; gap: 3px;
-      font-size: 10px; font-weight: 700; cursor: pointer; padding: 4px 8px;
+      font-size: 9px; font-weight: 700; cursor: pointer; padding: 4px 4px;
     }
     .nav-btn.active { color: var(--gold); }
-    .nav-icon { font-size: 18px; }
+    .nav-icon { font-size: 17px; }
     .error-box {
       background: var(--red-dim); border: 1px solid var(--red);
       color: #FCA5A5; padding: 12px; border-radius: 12px; font-size: 13px; margin-bottom: 12px;
@@ -133,7 +137,7 @@
   <main class="container">
     <div id="errorBanner" class="error-box hidden"></div>
     <div id="loadingBox" class="card" style="text-align:center; color:var(--gold); font-weight:700;">
-      Scanning live BTC, ETH & Blockchain markets...
+      Scanning institutional liquidity, BTC, ETH & Blockchain markets...
     </div>
 
     <section id="tab-markets" class="hidden">
@@ -158,12 +162,19 @@
       <div id="edgeContent"></div>
     </section>
 
+    <section id="tab-prochart" class="hidden">
+      <div class="card" style="padding:10px;">
+        <div class="section-tag" id="proChartLabel">TRADINGVIEW PRO TERMINAL • 100+ INDICATORS</div>
+        <div id="tvProContainer"></div>
+      </div>
+    </section>
+
     <section id="tab-scan" class="hidden">
       <div class="card">
         <div class="section-tag">01 CHART VISION</div>
         <div class="section-title">Upload TradingView / Binance Screenshot</div>
         <p class="reason" style="margin-bottom:12px;">
-          Select any chart screenshot from your phone to preview and cross-check against live indicators, FVG, and Order Block levels.
+          Select any chart screenshot from your phone to preview and cross-check against live indicators, liquidity walls, FVG, and Order Block levels.
         </p>
         <input type="file" id="chartUpload" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
         <button class="btn-gold" onclick="document.getElementById('chartUpload').click()">Upload Chart Screenshot</button>
@@ -185,7 +196,8 @@
     <button class="nav-btn" onclick="switchTab('markets', this)"><span class="nav-icon">📈</span>Markets</button>
     <button class="nav-btn" onclick="switchTab('signals', this)"><span class="nav-icon">⚡</span>Signals</button>
     <button class="nav-btn active" onclick="switchTab('edge', this)"><span class="nav-icon">✨</span>Edge</button>
-    <button class="nav-btn" onclick="switchTab('scan', this)"><span class="nav-icon">📷</span>ChartScan</button>
+    <button class="nav-btn" onclick="switchTab('prochart', this)"><span class="nav-icon">📊</span>ProChart</button>
+    <button class="nav-btn" onclick="switchTab('scan', this)"><span class="nav-icon">📷</span>Scan</button>
     <button class="nav-btn" onclick="switchTab('history', this)"><span class="nav-icon">🎓</span>History</button>
   </nav>
 
@@ -194,12 +206,20 @@ const BASE_URL = "https://data-api.binance.vision/api/v3";
 const TOP_COINS = ["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT","XRPUSDT","ADAUSDT","AVAXUSDT","LINKUSDT","DOTUSDT","NEARUSDT","ARBUSDT","OPUSDT","SUIUSDT","TONUSDT","DOGEUSDT"];
 
 let state = { tf: "15m", symbol: "BTCUSDT", fng: 52, fngLabel: "Neutral", tickers: [], signals: [], activeVerdict: null };
+let lwChart = null, candleSeries = null, liveWs = null;
 
 function fmt(v) {
   if (v === undefined || v === null || isNaN(v)) return "0.00";
   if (v >= 100) return v.toFixed(2);
   if (v >= 1) return v.toFixed(4);
   return v.toFixed(6);
+}
+
+function fmtUsd(u) {
+  if (!u || isNaN(u)) return "$0";
+  if (u >= 1e6) return "$" + (u / 1e6).toFixed(2) + "M";
+  if (u >= 1e3) return "$" + (u / 1e3).toFixed(0) + "K";
+  return "$" + u.toFixed(0);
 }
 
 function calcEMA(vals, period) {
@@ -327,6 +347,79 @@ function checkBreakoutFakeout(candles, dir) {
   return sweep ? "FAKEOUT SWEEP CONFIRMED" : bo ? "BREAKOUT CONFIRMED" : "PENDING";
 }
 
+function analyzeLiquidityWalls(depthRes, price) {
+  if (!depthRes || !depthRes.bids || !depthRes.asks || !price) {
+    return { topBidWall: null, topAskWall: null, obImb: 1.0, magnet: "BALANCED" };
+  }
+  const bucket = Math.max(price * 0.0025, 1e-8);
+  const bidBuckets = {}, askBuckets = {};
+  let totalBidUsd = 0, totalAskUsd = 0;
+
+  depthRes.bids.forEach(([pStr, qStr]) => {
+    const p = parseFloat(pStr), usd = p * parseFloat(qStr);
+    totalBidUsd += usd;
+    const key = Math.floor(p / bucket) * bucket;
+    bidBuckets[key] = (bidBuckets[key] || 0) + usd;
+  });
+  depthRes.asks.forEach(([pStr, qStr]) => {
+    const p = parseFloat(pStr), usd = p * parseFloat(qStr);
+    totalAskUsd += usd;
+    const key = Math.ceil(p / bucket) * bucket;
+    askBuckets[key] = (askBuckets[key] || 0) + usd;
+  });
+
+  const bestBid = Object.entries(bidBuckets).sort((a, b) => b[1] - a[1])[0];
+  const bestAsk = Object.entries(askBuckets).sort((a, b) => b[1] - a[1])[0];
+  const topBidWall = bestBid ? { price: parseFloat(bestBid[0]), usd: bestBid[1] } : null;
+  const topAskWall = bestAsk ? { price: parseFloat(bestAsk[0]), usd: bestAsk[1] } : null;
+  const obImb = totalAskUsd > 0 ? totalBidUsd / totalAskUsd : 1.0;
+
+  let magnet = "BALANCED";
+  if (topBidWall && topAskWall) {
+    if (topAskWall.usd > topBidWall.usd * 1.15) magnet = "UPWARD (ASK WALL)";
+    else if (topBidWall.usd > topAskWall.usd * 1.15) magnet = "DOWNWARD (BID WALL)";
+  }
+  return { topBidWall, topAskWall, obImb, magnet };
+}
+
+function detectInstitutionalSweepCHoCH(candles, atr, volSma) {
+  if (candles.length < 50 || atr <= 0 || volSma <= 0) return null;
+  const prior = candles.slice(-45, -4);
+  const liqLow = Math.min(...prior.map(x => x.l)), liqHigh = Math.max(...prior.map(x => x.h));
+  const recent = candles.slice(-4), last = recent[recent.length - 1];
+  const preSweep = candles.slice(-8, -3);
+  const minorHigh = Math.max(...preSweep.map(x => x.h)), minorLow = Math.min(...preSweep.map(x => x.l));
+  const hasAbsorption = recent.some(c => c.v > volSma * 1.55);
+  const lastTaker = last.v > 0 ? last.tb / last.v : 0.5;
+
+  const sweepLow = recent.find(c => c.l < liqLow && c.c > liqLow && (Math.min(c.o, c.c) - c.l) > (c.h - c.l) * 0.38);
+  if (sweepLow && hasAbsorption && last.c > last.o && last.c > minorHigh && lastTaker >= 0.52) {
+    return { bullish: true, level: liqLow, pullEntry: last.c - atr * 0.35, stop: Math.min(...recent.map(x => x.l)) - atr * 0.35 };
+  }
+  const sweepHigh = recent.find(c => c.h > liqHigh && c.c < liqHigh && (c.h - Math.max(c.o, c.c)) > (c.h - c.l) * 0.38);
+  if (sweepHigh && hasAbsorption && last.c < last.o && last.c < minorLow && lastTaker <= 0.48) {
+    return { bullish: false, level: liqHigh, pullEntry: last.c + atr * 0.35, stop: Math.max(...recent.map(x => x.h)) + atr * 0.35 };
+  }
+  return null;
+}
+
+function detectImpulseDisplacement(candles, atr, volSma) {
+  if (candles.length < 55 || atr <= 0 || volSma <= 0) return null;
+  const prior = candles.slice(-52, -2);
+  const priorHigh = Math.max(...prior.map(x => x.h)), priorLow = Math.min(...prior.map(x => x.l));
+  for (const c of candles.slice(-2).reverse()) {
+    const range = c.h - c.l, body = Math.abs(c.c - c.o), takerRatio = c.v > 0 ? c.tb / c.v : 0.5;
+    if (range <= atr * 2.2 || body <= range * 0.65 || c.v <= volSma * 2.0) continue;
+    if (c.c > c.o && c.c > priorHigh && takerRatio >= 0.55) {
+      return { bullish: true, pullEntry: c.c - body * 0.35, stop: c.l - atr * 0.4 };
+    }
+    if (c.c < c.o && c.c < priorLow && takerRatio <= 0.45) {
+      return { bullish: false, pullEntry: c.c + body * 0.35, stop: c.h + atr * 0.4 };
+    }
+  }
+  return null;
+}
+
 function runBacktest(candles) {
   if (candles.length < 120) return { setups: 0, wr: 0, rr: 2.2 };
   const closes = candles.map(x => x.c), e10 = calcEMA(closes, 10), e20 = calcEMA(closes, 20), rsi = calcRSI(closes, 14);
@@ -346,34 +439,18 @@ function runBacktest(candles) {
   }
   return { setups, wr: setups ? Math.round((wins / setups) * 100) : 62, rr: 2.2 };
 }
-
-function detectImpulseDisplacement(candles, atr, volSma) {
-  if (candles.length < 55 || atr <= 0 || volSma <= 0) return null;
-  const prior = candles.slice(-52, -2);
-  const priorHigh = Math.max(...prior.map(x => x.h));
-  const priorLow = Math.min(...prior.map(x => x.l));
-  for (const c of candles.slice(-2).reverse()) {
-    const range = c.h - c.l, body = Math.abs(c.c - c.o);
-    const takerRatio = c.v > 0 ? c.tb / c.v : 0.5;
-    if (range <= atr * 2.2 || body <= range * 0.65 || c.v <= volSma * 2.0) continue;
-    if (c.c > c.o && c.c > priorHigh && takerRatio >= 0.55) {
-      return { bullish: true, pullEntry: c.c - body * 0.35, stop: c.l - atr * 0.4 };
-    }
-    if (c.c < c.o && c.c < priorLow && takerRatio <= 0.45) {
-      return { bullish: false, pullEntry: c.c + body * 0.35, stop: c.h + atr * 0.4 };
-    }
-  }
-  return null;
-}
-  function buildVerdict(symbol, tf, candles, htfCandles, btcDir, fng, obImb, chg24h) {
+  function buildVerdict(symbol, tf, candles, htfCandles, btcDir, fng, liq, chg24h) {
   const closes = candles.map(x => x.c), vols = candles.map(x => x.v), price = closes[closes.length - 1];
   const e10 = calcEMA(closes, 10), e20 = calcEMA(closes, 20), s50 = calcSMA(closes, 50);
   const rsiArr = calcRSI(closes, 14), macd = calcMACD(closes), atr = calcATR(candles, 14), bb = calcBB(closes);
   const volSma = calcSMA(vols, 20).pop();
 
   const impulse = detectImpulseDisplacement(candles, atr, volSma);
+  const sweepChoch = impulse ? null : detectInstitutionalSweepCHoCH(candles, atr, volSma);
   const ltfDir = detectDirection(candles), htfDir = detectDirection(htfCandles);
+
   const dir = impulse ? (impulse.bullish ? "UPWARD" : "DOWNWARD") :
+              sweepChoch ? (sweepChoch.bullish ? "UPWARD" : "DOWNWARD") :
               (ltfDir === "UPWARD" && htfDir !== "DOWNWARD") ? "UPWARD" :
               (ltfDir === "DOWNWARD" && htfDir !== "UPWARD") ? "DOWNWARD" : "RANGING";
 
@@ -386,19 +463,24 @@ function detectImpulseDisplacement(candles, atr, volSma) {
   const maPass = (isBull && price > s50L) || (isBear && price < s50L);
   const rsiPass = impulse
     ? ((isBull && rsiL >= 45 && rsiL <= 80) || (isBear && rsiL >= 20 && rsiL <= 55))
+    : sweepChoch ? (rsiL >= 25 && rsiL <= 75)
     : ((isBull && rsiL >= 45 && rsiL <= 72) || (isBear && rsiL >= 28 && rsiL <= 55));
-  const macdPass = (isBull && ((macd.macdLine.slice(-1)[0] > macd.signalLine.slice(-1)[0] && macdH > 0) || (!!impulse && macdH > prevMacdH))) ||
-                   (isBear && ((macd.macdLine.slice(-1)[0] < macd.signalLine.slice(-1)[0] && macdH < 0) || (!!impulse && macdH < prevMacdH)));
+
+  const macdTurn = (isBull && macdH > prevMacdH) || (isBear && macdH < prevMacdH);
+  const macdPass = (isBull && ((macd.macdLine.slice(-1)[0] > macd.signalLine.slice(-1)[0] && macdH > 0) || ((impulse || sweepChoch) && macdTurn))) ||
+                   (isBear && ((macd.macdLine.slice(-1)[0] < macd.signalLine.slice(-1)[0] && macdH < 0) || ((impulse || sweepChoch) && macdTurn)));
 
   const volRatio = volSma > 0 ? vols[vols.length - 1] / volSma : 1;
   const volPass = volRatio >= 1.05 || candles.slice(-3).some(x => x.v > volSma * 1.25);
   const lastC = candles[candles.length - 1];
   const takerRatio = lastC.v > 0 ? lastC.tb / lastC.v : 0.5;
-  const flowPass = (isBull && (takerRatio > 0.51 || obImb > 1.05)) || (isBear && (takerRatio < 0.49 || obImb < 0.95));
-  const sentPass = (isBull && fng >= 35) || (isBear && fng <= 65);
+  const flowPass = (isBull && (takerRatio > 0.51 || liq.obImb > 1.05)) || (isBear && (takerRatio < 0.49 || liq.obImb < 0.95));
+  const sentPass = (isBull && fng >= 35) || (isBear && fng <= 65) || !!sweepChoch;
   const macroPass = symbol.startsWith("BTC") || dir === btcDir || btcDir === "RANGING";
 
-  const structConf = impulse ? "IMPULSE BREAKOUT CONFIRMED" : checkBreakoutFakeout(candles, dir);
+  const structConf = impulse ? "IMPULSE BREAKOUT CONFIRMED" :
+                     sweepChoch ? "INSTITUTIONAL SWEEP + CHoCH" :
+                     checkBreakoutFakeout(candles, dir);
   const structPass = structConf !== "PENDING";
 
   const fvgs = detectFVGs(candles).filter(x => (isBull && x.bullish) || (isBear && !x.bullish));
@@ -414,6 +496,10 @@ function detectImpulseDisplacement(candles, atr, volSma) {
     pattern = nearFvg ? "IMPULSE + FVG RETRACEMENT" : "IMPULSE DISPLACEMENT";
     entry = (nearFvg && Math.abs(price - nearFvg.mid) / price < 0.03) ? nearFvg.mid : impulse.pullEntry;
     sl = impulse.stop;
+  } else if (sweepChoch) {
+    pattern = nearFvg ? "SWEEP CHoCH + FVG" : "INSTITUTIONAL SWEEP REVERSAL";
+    entry = (nearFvg && Math.abs(price - nearFvg.mid) / price < 0.025) ? nearFvg.mid : sweepChoch.pullEntry;
+    sl = sweepChoch.stop;
   } else if (inFvg || (nearFvg && Math.abs(price - nearFvg.mid) / price < 0.025)) {
     pattern = "FVG RETRACEMENT";
     entry = inFvg ? price : nearFvg.mid;
@@ -431,30 +517,31 @@ function detectImpulseDisplacement(candles, atr, volSma) {
   const tp3 = isBull ? entry + riskDist * 4.0 : entry - riskDist * 4.0;
   const riskPass = (riskDist / entry) <= 0.06;
 
+  const dirDetail = impulse ? "Fast Impulse BOS Override" : sweepChoch ? "Sweep + Absorption + CHoCH Reversal" : "HTF + LTF structure aligned";
   const checks = [
-    { name: `Clear Market Direction (${dir})`, detail: impulse ? "Fast Impulse BOS Override" : "HTF + LTF structure aligned", passed: dir !== "RANGING" },
+    { name: `Clear Market Direction (${dir})`, detail: dirDetail, passed: dir !== "RANGING" },
     { name: "EMA(10, 20) Crossover", detail: `EMA10: ${fmt(e10L)} | EMA20: ${fmt(e20L)}`, passed: emaPass },
     { name: "Moving Average (SMA 50)", detail: `Price vs SMA50 (${fmt(s50L)})`, passed: maPass },
-    { name: "RSI(14) Momentum", detail: `RSI: ${Math.round(rsiL)} (${impulse ? "Impulse Band" : "Trend Zone"})`, passed: rsiPass },
+    { name: "RSI(14) Momentum", detail: `RSI: ${Math.round(rsiL)}`, passed: rsiPass },
     { name: "MACD(12,26,9) Confirmation", detail: `Histogram: ${macdH.toFixed(4)}`, passed: macdPass },
-    { name: "Volume & Orderbook Flow", detail: `Vol ${volRatio.toFixed(2)}x Avg | OB Imb ${obImb.toFixed(2)}`, passed: volPass && flowPass },
+    { name: "Volume & Orderbook Liquidity", detail: `Vol ${volRatio.toFixed(2)}x | OB Imb ${liq.obImb.toFixed(2)}`, passed: volPass && flowPass },
     { name: "Sentiment & BTC Macro", detail: `Fear&Greed: ${fng} | BTC: ${btcDir}`, passed: sentPass && macroPass },
-    { name: "Breakout / Fakeout Trigger", detail: structConf, passed: structPass },
-    { name: "FVG / Order Block Retracement", detail: pattern, passed: smcPass },
+    { name: "Breakout / Sweep / CHoCH", detail: structConf, passed: structPass },
+    { name: "FVG / OB / Sweep Entry", detail: pattern, passed: smcPass },
     { name: "Risk Validation (R:R >= 1:2)", detail: "R:R 1:2.5 | Stop integrity verified", passed: riskPass }
   ];
 
   const passedCount = checks.filter(c => c.passed).length;
   const confidence = Math.min(98, Math.max(15, Math.round((passedCount / checks.length) * 100)));
-  const critical = dir !== "RANGING" && (emaPass || !!impulse) && rsiPass && macdPass && riskPass && (structPass || smcPass);
+  const critical = dir !== "RANGING" && (emaPass || !!impulse || !!sweepChoch) && rsiPass && macdPass && riskPass && (structPass || smcPass);
 
   let signal = "WAIT";
   if (critical && passedCount >= 7 && isBull) signal = "BUY LONG";
   if (critical && passedCount >= 7 && isBear) signal = "SELL SHORT";
 
   const facets = {
-    TREND: (emaPass && maPass) ? 92 : (emaPass || impulse) ? 74 : 35,
-    MOMENTUM: (rsiPass && macdPass) ? 90 : (rsiPass || macdPass) ? 62 : 30,
+    TREND: (emaPass && maPass) ? 92 : (emaPass || impulse || sweepChoch) ? 76 : 35,
+    MOMENTUM: (rsiPass && macdPass) ? 90 : (rsiPass || macdPass) ? 64 : 30,
     REGIME: bb.bw > 0.03 ? 82 : 55,
     RISK: riskPass ? 94 : 40,
     VOLUME: volPass ? 85 : 42,
@@ -464,13 +551,14 @@ function detectImpulseDisplacement(candles, atr, volSma) {
   };
 
   const missing = checks.filter(c => !c.passed).map(c => c.name).slice(0, 3).join(", ");
+  const triggerText = structPass ? `${pattern} + ${structConf}` : pattern;
   const reasoning = signal === "WAIT"
-    ? `Market is ${dir} on ${tf}. Waiting for green confirmation on: ${missing || "confluence"}.`
-    : `${signal} confirmed via ${pattern} and ${structConf}. All core indicators & risk checks aligned.`;
+    ? `Market is ${dir} on ${tf}. Magnet: ${liq.magnet}. Waiting for: ${missing || "confluence"}.`
+    : `${signal} confirmed via ${triggerText}. Liquidity magnet: ${liq.magnet}.`;
 
   return {
     symbol, tf, price, chg24h, dir, signal, confidence, pattern, structConf,
-    entry, sl, tp1, tp2, tp3, posSize: 10 / riskDist,
+    entry, sl, tp1, tp2, tp3, posSize: 10 / riskDist, liq,
     checks, facets, reasoning, nearFvg, nearOb, candles, e10, e20,
     trackRecord: runBacktest(candles)
   };
@@ -480,7 +568,7 @@ async function fetchKlines(symbol, interval, limit = 260) {
   const res = await fetch(`${BASE_URL}/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data = await res.json();
-  return data.map(r => ({ o: +r[1], h: +r[2], l: +r[3], c: +r[4], v: +r[5], tb: +r[9] }));
+  return data.map(r => ({ t: Math.floor(r[0] / 1000), o: +r[1], h: +r[2], l: +r[3], c: +r[4], v: +r[5], tb: +r[9] }));
 }
 
 async function analyzeOne(symbol, tf, btcDirOverride = null, chgOverride = 0) {
@@ -488,16 +576,28 @@ async function analyzeOne(symbol, tf, btcDirOverride = null, chgOverride = 0) {
   const [candles, htfCandles, depthRes] = await Promise.all([
     fetchKlines(symbol, tf, 260),
     fetchKlines(symbol, htfMap[tf] || "1h", 180),
-    fetch(`${BASE_URL}/depth?symbol=${symbol}&limit=20`).then(r => r.json()).catch(() => null)
+    fetch(`${BASE_URL}/depth?symbol=${symbol}&limit=500`).then(r => r.json()).catch(() => null)
   ]);
-  let obImb = 1.0;
-  if (depthRes && depthRes.bids && depthRes.asks) {
-    const b = depthRes.bids.reduce((s, x) => s + parseFloat(x[1]), 0);
-    const a = depthRes.asks.reduce((s, x) => s + parseFloat(x[1]), 0);
-    if (a > 0) obImb = b / a;
-  }
+  const price = candles[candles.length - 1].c;
+  const liq = analyzeLiquidityWalls(depthRes, price);
   const btcDir = btcDirOverride || detectDirection(await fetchKlines("BTCUSDT", tf, 180));
-  return buildVerdict(symbol, tf, candles, htfCandles, btcDir, state.fng, obImb, chgOverride);
+  return buildVerdict(symbol, tf, candles, htfCandles, btcDir, state.fng, liq, chgOverride);
+}
+
+function connectLiveKline(symbol, tf) {
+  if (liveWs) { liveWs.onclose = null; liveWs.close(); liveWs = null; }
+  try {
+    liveWs = new WebSocket(`wss://data-stream.binance.vision:443/ws/${symbol.toLowerCase()}@kline_${tf}`);
+    liveWs.onmessage = (e) => {
+      const msg = JSON.parse(e.data);
+      if (!msg.k || !candleSeries) return;
+      const k = msg.k;
+      const bar = { time: Math.floor(k.t / 1000), open: +k.o, high: +k.h, low: +k.l, close: +k.c };
+      candleSeries.update(bar);
+      const priceEl = document.getElementById("livePriceSpan");
+      if (priceEl) priceEl.textContent = "$" + fmt(bar.close);
+    };
+  } catch {}
 }
 
 async function refreshAll() {
@@ -539,8 +639,7 @@ async function refreshAll() {
     document.getElementById("loadingBox").classList.add("hidden");
   }
 }
-
-async function selectCoin(symbol) {
+  async function selectCoin(symbol) {
   state.symbol = symbol;
   switchTab("edge", document.querySelectorAll(".nav-btn")[2]);
   document.getElementById("loadingBox").classList.remove("hidden");
@@ -598,11 +697,16 @@ function renderEdge() {
   const v = state.activeVerdict; if (!v) return;
   const cls = v.signal === "BUY LONG" ? "sig-BUY" : v.signal === "SELL SHORT" ? "sig-SELL" : "sig-WAIT";
   const passCount = v.checks.filter(c => c.passed).length;
+  const askTxt = v.liq.topAskWall ? `$${fmt(v.liq.topAskWall.price)} (${fmtUsd(v.liq.topAskWall.usd)})` : "N/A";
+  const bidTxt = v.liq.topBidWall ? `$${fmt(v.liq.topBidWall.price)} (${fmtUsd(v.liq.topBidWall.usd)})` : "N/A";
 
   document.getElementById("edgeContent").innerHTML = `
     <div class="card">
       <div class="verdict-header">
-        <div><div class="sym-title">${v.symbol} • ${v.tf}</div><div class="sub">Price: $${fmt(v.price)} | Direction: ${v.dir}</div></div>
+        <div>
+          <div class="sym-title">${v.symbol} • ${v.tf}</div>
+          <div class="sub">Live: <span id="livePriceSpan" style="color:var(--text); font-weight:800;">$${fmt(v.price)}</span> <span style="color:var(--green);">●</span> | Dir: ${v.dir}</div>
+        </div>
         <span class="sig-badge ${cls}">${v.signal}</span>
       </div>
       <div class="conf-bar">Confidence Rate: ${v.confidence}% • ${v.pattern}</div>
@@ -616,10 +720,17 @@ function renderEdge() {
         <div><div class="stat-label">TP3 (1:4.0)</div><div class="stat-val" style="color:var(--green)">$${fmt(v.tp3)}</div></div>
         <div><div class="stat-label">1% RISK SIZE</div><div class="stat-val" style="color:var(--gold)">${v.posSize.toFixed(3)}</div></div>
       </div>
+      <div class="divider"></div>
+      <div class="section-tag">INSTITUTIONAL ORDERBOOK LIQUIDITY</div>
+      <div class="grid-3">
+        <div><div class="stat-label">ASK WALL ABOVE</div><div class="stat-val" style="color:var(--red); font-size:11px;">${askTxt}</div></div>
+        <div><div class="stat-label">BID WALL BELOW</div><div class="stat-val" style="color:var(--green); font-size:11px;">${bidTxt}</div></div>
+        <div><div class="stat-label">MAGNET BIAS</div><div class="stat-val" style="color:var(--gold); font-size:11px;">${v.liq.magnet}</div></div>
+      </div>
     </div>
-    <div class="card">
-      <div class="section-tag">LIVE CHART • FVG (GOLD) & OB (GREEN/RED) & EMA(10/20)</div>
-      <canvas id="candleCanvas" height="210"></canvas>
+    <div class="card" style="padding:12px;">
+      <div class="section-tag">INTERACTIVE LIVE CHART • PINCH TO ZOOM • 1S STREAM</div>
+      <div id="lwChartBox"></div>
     </div>
     <div class="card">
       <div class="section-tag">— EIGHT FACETS · ONE VERDICT</div>
@@ -629,7 +740,74 @@ function renderEdge() {
     <div class="section-tag" style="margin-top:6px;">CONFLUENCE GREEN CHECKS (${passCount}/${v.checks.length})</div>
     ${v.checks.map(c => `<div class="check-item"><div class="check-icon ${c.passed?'pass':'fail'}">${c.passed?'✓':'✗'}</div><div><div class="check-name">${c.name}</div><div class="check-detail">${c.detail}</div></div></div>`).join("")}
   `;
-  drawCandles(v); drawRadar(v.facets);
+  drawInteractiveChart(v);
+  connectLiveKline(v.symbol, v.tf);
+  drawRadar(v.facets);
+}
+
+function drawInteractiveChart(v) {
+  const box = document.getElementById("lwChartBox");
+  if (!box || typeof LightweightCharts === "undefined") return;
+  if (lwChart) { lwChart.remove(); lwChart = null; }
+
+  const prec = v.price >= 100 ? 2 : v.price >= 1 ? 4 : 6;
+  const minMove = 1 / Math.pow(10, prec);
+
+  lwChart = LightweightCharts.createChart(box, {
+    width: box.clientWidth, height: 290,
+    layout: { background: { type: "solid", color: "#14171D" }, textColor: "#94A3B8" },
+    grid: { vertLines: { color: "rgba(35,40,50,0.6)" }, horzLines: { color: "rgba(35,40,50,0.6)" } },
+    timeScale: { timeVisible: true, secondsVisible: false, borderColor: "#232832" },
+    rightPriceScale: { borderColor: "#232832" },
+    handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+    handleScale: { pinch: true, mouseWheel: true, axisPressedMouseMove: true }
+  });
+
+  candleSeries = lwChart.addCandlestickSeries({
+    upColor: "#22C55E", downColor: "#EF4444", borderUpColor: "#22C55E", borderDownColor: "#EF4444",
+    wickUpColor: "#22C55E", wickDownColor: "#EF4444",
+    priceFormat: { type: "price", precision: prec, minMove }
+  });
+  candleSeries.setData(v.candles.map(c => ({ time: c.t, open: c.o, high: c.h, low: c.l, close: c.c })));
+
+  const e10S = lwChart.addLineSeries({ color: "#FACC15", lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false });
+  e10S.setData(v.candles.map((c, i) => ({ time: c.t, value: v.e10[i] })));
+  const e20S = lwChart.addLineSeries({ color: "#38BDF8", lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false });
+  e20S.setData(v.candles.map((c, i) => ({ time: c.t, value: v.e20[i] })));
+
+  const addLine = (price, title, color, style = 2) => {
+    if (!price) return;
+    candleSeries.createPriceLine({ price, color, lineWidth: 1, lineStyle: style, axisLabelVisible: true, title });
+  };
+  addLine(v.entry, "ENTRY", "#FACC15", 0);
+  addLine(v.sl, "SL", "#EF4444", 0);
+  addLine(v.tp1, "TP1", "#22C55E", 2);
+  addLine(v.tp2, "TP2", "#22C55E", 2);
+  addLine(v.tp3, "TP3", "#22C55E", 2);
+  if (v.liq.topAskWall) addLine(v.liq.topAskWall.price, `ASK ${fmtUsd(v.liq.topAskWall.usd)}`, "#F87171", 3);
+  if (v.liq.topBidWall) addLine(v.liq.topBidWall.price, `BID ${fmtUsd(v.liq.topBidWall.usd)}`, "#4ADE80", 3);
+  if (v.nearFvg) { addLine(v.nearFvg.top, "FVG", "#EAB308", 3); addLine(v.nearFvg.bottom, "FVG", "#EAB308", 3); }
+
+  lwChart.timeScale().setVisibleLogicalRange({ from: Math.max(0, v.candles.length - 60), to: v.candles.length + 3 });
+}
+
+function renderProChart() {
+  const container = document.getElementById("tvProContainer");
+  if (!container) return;
+  document.getElementById("proChartLabel").textContent = `TRADINGVIEW PRO • BINANCE:${state.symbol} (${state.tf})`;
+  container.innerHTML = "";
+  if (typeof TradingView === "undefined") {
+    container.innerHTML = "<div class='sub'>Loading TradingView Terminal...</div>";
+    return;
+  }
+  const tvTf = { "5m": "5", "15m": "15", "1h": "60", "4h": "240", "1d": "D" }[state.tf] || "15";
+  new TradingView.widget({
+    autosize: true, symbol: `BINANCE:${state.symbol}`, interval: tvTf,
+    timezone: "Asia/Kolkata", theme: "dark", style: "1", locale: "en",
+    withdateranges: true, hide_side_toolbar: false, allow_symbol_change: true,
+    studies: ["RSI@tv-basicstudies", "MACD@tv-basicstudies"],
+    container_id: "tvProContainer"
+  });
 }
 
 function renderHistory() {
@@ -645,42 +823,6 @@ function renderHistory() {
         <div><div class="stat-label">AVG R:R</div><div class="stat-val" style="color:var(--gold)">1:${v.trackRecord.rr}</div></div>
       </div>
     </div>`;
-}
-
-function drawCandles(v) {
-  const canvas = document.getElementById("candleCanvas"), dpr = window.devicePixelRatio || 1;
-  const w = canvas.clientWidth, h = 210;
-  canvas.width = w * dpr; canvas.height = h * dpr;
-  const ctx = canvas.getContext("2d"); ctx.scale(dpr, dpr);
-
-  const recent = v.candles.slice(-45), e10 = v.e10.slice(-45), e20 = v.e20.slice(-45);
-  const hi = Math.max(...recent.map(x => x.h)), lo = Math.min(...recent.map(x => x.l)), rng = Math.max(hi - lo, 1e-8);
-  const yFor = p => h - (((p - lo) / rng) * h * 0.88 + h * 0.06);
-
-  if (v.nearFvg) {
-    const y1 = yFor(v.nearFvg.top), y2 = yFor(v.nearFvg.bottom);
-    ctx.fillStyle = "rgba(250, 204, 21, 0.16)"; ctx.fillRect(0, Math.min(y1, y2), w, Math.abs(y2 - y1));
-  }
-  if (v.nearOb) {
-    const y1 = yFor(v.nearOb.high), y2 = yFor(v.nearOb.low);
-    ctx.fillStyle = v.nearOb.bullish ? "rgba(34, 197, 94, 0.16)" : "rgba(239, 68, 68, 0.16)";
-    ctx.fillRect(0, Math.min(y1, y2), w, Math.abs(y2 - y1));
-  }
-
-  const step = w / recent.length, cw = step * 0.6;
-  recent.forEach((c, i) => {
-    const x = i * step + step / 2, col = c.c >= c.o ? "#22C55E" : "#EF4444";
-    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(x, yFor(c.h)); ctx.lineTo(x, yFor(c.l)); ctx.stroke();
-    const bt = yFor(Math.max(c.o, c.c)), bb = yFor(Math.min(c.o, c.c));
-    ctx.fillRect(x - cw / 2, bt, cw, Math.max(2, bb - bt));
-  });
-
-  [[e10, "#FACC15"], [e20, "#38BDF8"]].forEach(([arr, col]) => {
-    ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.beginPath();
-    arr.forEach((val, i) => { const x = i * step + step / 2, y = yFor(val); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
-    ctx.stroke();
-  });
 }
 
 function drawRadar(facets) {
@@ -730,10 +872,11 @@ function handleImageUpload(ev) {
 }
 
 function switchTab(name, btn) {
-  ["markets","signals","edge","scan","history"].forEach(t => document.getElementById("tab-" + t).classList.add("hidden"));
+  ["markets","signals","edge","prochart","scan","history"].forEach(t => document.getElementById("tab-" + t).classList.add("hidden"));
   document.getElementById("tab-" + name).classList.remove("hidden");
   document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
   if (btn) btn.classList.add("active");
+  if (name === "prochart") renderProChart();
 }
 
 refreshAll();
