@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0B0D10" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="icon" type="image/png" href="logo.png" />
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
-  <title>Ai Edge • Crypto Scanner</title>
+  <title>FINZARO WEALTH • Advanced Trading Strategy PRO</title>
   <style>
     :root {
       --bg: #0B0D10; --card: #14171D; --border: #232832;
@@ -25,20 +25,20 @@
     .topbar {
       position: sticky; top: 0; z-index: 20;
       background: rgba(11, 13, 16, 0.94); backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border); padding: 14px 16px;
-      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--border); padding: 12px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
-    .brand { display: flex; align-items: center; gap: 8px; }
-    .brand h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
+    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .brand h1 { font-size: 15px; font-weight: 800; letter-spacing: -0.2px; line-height: 1.1; }
     .pill {
       background: var(--gold-dim); color: var(--gold);
       border: 1px solid rgba(250, 204, 21, 0.35);
-      font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px; letter-spacing: 0.6px;
+      font-size: 9px; font-weight: 800; padding: 3px 7px; border-radius: 999px; letter-spacing: 0.5px; white-space: nowrap;
     }
     .refresh-btn {
       background: var(--card); color: var(--gold);
       border: 1px solid var(--border); border-radius: 10px;
-      padding: 7px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+      padding: 7px 10px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
     }
     .container { padding: 14px 16px; max-width: 560px; margin: 0 auto; }
     .tf-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; }
@@ -120,10 +120,14 @@
 
   <header class="topbar">
     <div class="brand">
-      <h1>Ai Edge</h1>
-      <span class="pill" id="fngBadge">CRYPTO LIVE</span>
+      <img src="logo.png" alt="Logo" style="width:32px; height:32px; border-radius:50%; object-fit:cover; flex-shrink:0;" />
+      <div>
+        <h1>FINZARO WEALTH</h1>
+        <div style="font-size:8px; color:var(--gold); font-weight:800; letter-spacing:0.5px;">ADVANCED TRADING STRATEGY PRO</div>
+      </div>
+      <span class="pill" id="fngBadge">PRO LIVE</span>
     </div>
-    <button class="refresh-btn" onclick="refreshAll()">↻ Scan Market</button>
+    <button class="refresh-btn" onclick="refreshAll()">↻ Scan</button>
   </header>
 
   <main class="container">
@@ -507,7 +511,7 @@ async function refreshAll() {
     if (fngRes && fngRes.data && fngRes.data[0]) {
       state.fng = parseInt(fngRes.data[0].value) || 52;
       state.fngLabel = fngRes.data[0].value_classification || "Neutral";
-      document.getElementById("fngBadge").textContent = `F&G: ${state.fng} (${state.fngLabel})`;
+      document.getElementById("fngBadge").textContent = `F&G: ${state.fng}`;
     }
     state.tickers = tickersRes
       .filter(t => t.symbol.endsWith("USDT") && !t.symbol.includes("UPUSDT") && !t.symbol.includes("DOWNUSDT"))
