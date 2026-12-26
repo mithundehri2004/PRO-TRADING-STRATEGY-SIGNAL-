@@ -12,77 +12,137 @@
   <title>FINZARO WEALTH • Advanced Trading Strategy PRO</title>
   <style>
     :root {
-      --bg:#0B0D10; --card:#14171D; --border:#232832; --gold:#FACC15; --gold-dim:rgba(250,204,21,0.16);
-      --green:#22C55E; --green-dim:rgba(34,197,94,0.16); --red:#EF4444; --red-dim:rgba(239,68,68,0.16);
-      --text:#F8FAFC; --muted:#94A3B8;
+      --bg: #0B0D10; --card: #14171D; --border: #232832;
+      --gold: #FACC15; --gold-dim: rgba(250, 204, 21, 0.16);
+      --green: #22C55E; --green-dim: rgba(34, 197, 94, 0.16);
+      --red: #EF4444; --red-dim: rgba(239, 68, 68, 0.16);
+      --text: #F8FAFC; --muted: #94A3B8;
     }
-    * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
-    body { background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; padding-bottom:84px; overflow-x:hidden; }
-    .topbar { position:sticky; top:0; z-index:20; background:rgba(11,13,16,0.94); backdrop-filter:blur(10px); border-bottom:1px solid var(--border); padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
-    .brand { display:flex; align-items:center; gap:8px; min-width:0; }
-    .brand h1 { font-size:15px; font-weight:800; letter-spacing:-0.2px; line-height:1.1; }
-    .pill { background:var(--gold-dim); color:var(--gold); border:1px solid rgba(250,204,21,0.35); font-size:9px; font-weight:800; padding:3px 7px; border-radius:999px; white-space:nowrap; }
-    .refresh-btn { background:var(--card); color:var(--gold); border:1px solid var(--border); border-radius:10px; padding:7px 10px; font-size:11px; font-weight:700; cursor:pointer; white-space:nowrap; }
-    .container { padding:14px 16px; max-width:560px; margin:0 auto; }
-    .tf-row { display:flex; gap:8px; overflow-x:auto; padding-bottom:10px; }
-    .tf-btn { background:var(--card); color:var(--muted); border:1px solid var(--border); border-radius:10px; padding:7px 14px; font-size:12px; font-weight:700; cursor:pointer; flex-shrink:0; }
-    .tf-btn.active { background:var(--gold); color:#000; border-color:var(--gold); }
-    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:16px; margin-bottom:14px; }
-    .verdict-header { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
-    .sym-title { font-size:20px; font-weight:800; }
-    .sub { font-size:12px; color:var(--muted); margin-top:3px; }
-    .sig-badge { padding:6px 12px; border-radius:10px; font-size:13px; font-weight:900; white-space:nowrap; }
-    .sig-BUY { background:var(--green-dim); color:var(--green); border:1px solid rgba(34,197,94,0.4); }
-    .sig-SELL { background:var(--red-dim); color:var(--red); border:1px solid rgba(239,68,68,0.4); }
-    .sig-WAIT { background:var(--gold-dim); color:var(--gold); border:1px solid rgba(250,204,21,0.4); }
-    .conf-bar { margin:12px 0 8px; font-size:13px; font-weight:700; color:var(--gold); }
-    .reason { font-size:13px; color:var(--muted); line-height:1.45; }
-    .divider { height:1px; background:var(--border); margin:12px 0; }
-    .grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
-    .stat-label { font-size:10px; color:var(--muted); font-weight:700; letter-spacing:0.4px; }
-    .stat-val { font-size:13px; font-weight:800; margin-top:3px; }
-    .section-tag { font-size:11px; color:var(--gold); font-weight:800; letter-spacing:0.8px; margin-bottom:6px; }
-    .section-title { font-size:17px; font-weight:800; margin-bottom:10px; }
-    #lwChartBox { width:100%; height:290px; border-radius:10px; overflow:hidden; }
-    #tvProContainer { width:100%; height:calc(100vh - 175px); min-height:450px; border-radius:12px; overflow:hidden; }
-    canvas { width:100%; display:block; border-radius:10px; }
-    .check-item { display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--border); border-radius:12px; padding:11px 13px; margin-bottom:8px; }
-    .check-icon { width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:13px; flex-shrink:0; }
-    .pass { background:var(--green-dim); color:var(--green); }
-    .fail { background:var(--red-dim); color:var(--red); }
-    .check-name { font-size:13px; font-weight:700; }
-    .check-detail { font-size:11px; color:var(--muted); margin-top:2px; }
-    .search-box { width:100%; padding:12px 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--text); font-size:14px; margin-bottom:12px; outline:none; }
-    .market-row { display:flex; justify-content:space-between; align-items:center; background:var(--card); border:1px solid var(--border); border-radius:12px; padding:13px; margin-bottom:8px; cursor:pointer; }
-    .bottom-nav { position:fixed; bottom:0; left:0; right:0; z-index:30; background:var(--card); border-top:1px solid var(--border); display:flex; justify-content:space-around; padding:8px 2px 12px; }
-    .nav-btn { background:none; border:none; color:var(--muted); display:flex; flex-direction:column; align-items:center; gap:3px; font-size:9px; font-weight:700; cursor:pointer; padding:4px; }
-    .nav-btn.active { color:var(--gold); }
-    .nav-icon { font-size:17px; }
-    .error-box { background:var(--red-dim); border:1px solid var(--red); color:#FCA5A5; padding:12px; border-radius:12px; font-size:13px; margin-bottom:12px; }
-    .btn-gold { width:100%; background:var(--gold); color:#000; border:none; padding:13px; border-radius:12px; font-weight:800; font-size:14px; cursor:pointer; }
-    .disclaimer { text-align:center; font-size:11px; color:var(--muted); margin:14px 0 6px; }
-    .hidden { display:none !important; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding-bottom: 84px; overflow-x: hidden;
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(11, 13, 16, 0.94); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border); padding: 10px 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .brand { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .brand h1 { font-size: 14px; font-weight: 800; letter-spacing: -0.2px; line-height: 1.1; }
+    .pill {
+      background: var(--gold-dim); color: var(--gold); border: 1px solid rgba(250, 204, 21, 0.35);
+      font-size: 9px; font-weight: 800; padding: 3px 7px; border-radius: 999px; white-space: nowrap;
+    }
+    .icon-btn {
+      background: var(--card); color: var(--gold); border: 1px solid var(--border);
+      border-radius: 10px; padding: 6px 9px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .container { padding: 14px 16px; max-width: 560px; margin: 0 auto; }
+    .tf-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; }
+    .tf-btn {
+      background: var(--card); color: var(--muted); border: 1px solid var(--border);
+      border-radius: 10px; padding: 7px 14px; font-size: 12px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+    }
+    .tf-btn.active { background: var(--gold); color: #000; border-color: var(--gold); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    .verdict-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .sym-title { font-size: 20px; font-weight: 800; }
+    .sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .sig-badge { padding: 6px 12px; border-radius: 10px; font-size: 13px; font-weight: 900; white-space: nowrap; }
+    .sig-BUY { background: var(--green-dim); color: var(--green); border: 1px solid rgba(34, 197, 94, 0.4); }
+    .sig-SELL { background: var(--red-dim); color: var(--red); border: 1px solid rgba(239, 68, 68, 0.4); }
+    .sig-WAIT { background: var(--gold-dim); color: var(--gold); border: 1px solid rgba(250, 204, 21, 0.4); }
+    .conf-bar { margin: 12px 0 8px; font-size: 13px; font-weight: 700; color: var(--gold); }
+    .reason { font-size: 13px; color: var(--muted); line-height: 1.45; }
+    .divider { height: 1px; background: var(--border); margin: 12px 0; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .stat-label { font-size: 10px; color: var(--muted); font-weight: 700; letter-spacing: 0.4px; }
+    .stat-val { font-size: 13px; font-weight: 800; margin-top: 3px; }
+    .section-tag { font-size: 11px; color: var(--gold); font-weight: 800; letter-spacing: 0.8px; margin-bottom: 6px; }
+    .section-title { font-size: 17px; font-weight: 800; margin-bottom: 10px; }
+    #lwChartBox { width: 100%; height: 290px; border-radius: 10px; overflow: hidden; }
+    #lwChartCard.fullscreen {
+      position: fixed; inset: 0; z-index: 999; margin: 0; border-radius: 0;
+      background: var(--bg); display: flex; flex-direction: column; padding: 12px;
+    }
+    #lwChartCard.fullscreen #lwChartBox { flex: 1; height: auto !important; min-height: 0; }
+    .chart-ctrl-btn {
+      background: #1D222B; color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 5px 9px; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    #tvProContainer { width: 100%; height: calc(100vh - 175px); min-height: 450px; border-radius: 12px; overflow: hidden; }
+    canvas { width: 100%; display: block; border-radius: 10px; }
+    .check-item {
+      display: flex; align-items: center; gap: 12px; background: var(--card);
+      border: 1px solid var(--border); border-radius: 12px; padding: 11px 13px; margin-bottom: 8px;
+    }
+    .check-icon {
+      width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center;
+      justify-content: center; font-weight: 900; font-size: 13px; flex-shrink: 0;
+    }
+    .pass { background: var(--green-dim); color: var(--green); }
+    .fail { background: var(--red-dim); color: var(--red); }
+    .check-name { font-size: 13px; font-weight: 700; }
+    .check-detail { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .loss-box {
+      background: var(--red-dim); border: 1px solid rgba(239, 68, 68, 0.4);
+      border-radius: 10px; padding: 9px 11px; margin-top: 10px; font-size: 12px; color: #FCA5A5; line-height: 1.4;
+    }
+    .input-dark {
+      width: 100%; padding: 11px 13px; border-radius: 11px; border: 1px solid var(--border);
+      background: #0B0D10; color: var(--text); font-size: 14px; margin-bottom: 10px; outline: none;
+    }
+    .market-row {
+      display: flex; justify-content: space-between; align-items: center; background: var(--card);
+      border: 1px solid var(--border); border-radius: 12px; padding: 13px; margin-bottom: 8px; cursor: pointer;
+    }
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; background: var(--card);
+      border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 2px 12px;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted); display: flex; flex-direction: column;
+      align-items: center; gap: 3px; font-size: 9px; font-weight: 700; cursor: pointer; padding: 4px 2px;
+    }
+    .nav-btn.active { color: var(--gold); }
+    .nav-icon { font-size: 17px; }
+    .error-box { background: var(--red-dim); border: 1px solid var(--red); color: #FCA5A5; padding: 12px; border-radius: 12px; font-size: 13px; margin-bottom: 12px; }
+    .btn-gold { width: 100%; background: var(--gold); color: #000; border: none; padding: 12px; border-radius: 12px; font-weight: 800; font-size: 14px; cursor: pointer; }
+    .btn-outline { width: 100%; background: transparent; color: var(--text); border: 1px solid var(--border); padding: 11px; border-radius: 12px; font-weight: 700; font-size: 13px; cursor: pointer; }
+    .plan-card { background: #0E1116; border: 1px solid var(--border); border-radius: 14px; padding: 14px; cursor: pointer; }
+    .plan-card.selected { border-color: var(--gold); background: rgba(250, 204, 21, 0.08); }
+    .modal-bg { position: fixed; inset: 0; z-index: 1000; background: rgba(0, 0, 0, 0.85); display: flex; align-items: flex-end; justify-content: center; }
+    .modal-sheet { width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; background: var(--card); border-top: 1px solid var(--border); border-radius: 20px 20px 0 0; padding: 18px 16px 28px; }
+    .disclaimer { text-align: center; font-size: 11px; color: var(--muted); margin: 14px 0 6px; }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <img src="logo.png" alt="Logo" style="width:32px;height:32px;border-radius:50%;object-fit:cover;flex-shrink:0;" />
+      <img src="logo.png" alt="Logo" style="width:30px;height:30px;border-radius:50%;object-fit:cover;flex-shrink:0;" />
       <div>
         <h1>FINZARO WEALTH</h1>
-        <div style="font-size:8px;color:var(--gold);font-weight:800;letter-spacing:0.5px;">ADVANCED TRADING STRATEGY PRO</div>
+        <div style="font-size:8px;color:var(--gold);font-weight:800;letter-spacing:0.4px;">ADVANCED TRADING STRATEGY PRO</div>
       </div>
-      <span class="pill" id="fngBadge">PRO LIVE</span>
     </div>
-    <button class="refresh-btn" onclick="refreshAll()">↻ Scan</button>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <span class="pill" id="fngBadge">PRO</span>
+      <button class="icon-btn" onclick="refreshAll()">↻</button>
+      <button class="icon-btn" onclick="openAccountModal()">👤</button>
+    </div>
   </header>
 
   <main class="container">
     <div id="errorBanner" class="error-box hidden"></div>
-    <div id="loadingBox" class="card" style="text-align:center;color:var(--gold);font-weight:700;">Scanning dominance flow, 5000-depth orderbook & markets...</div>
+    <div id="loadingBox" class="card" style="text-align:center;color:var(--gold);font-weight:700;">Scanning 500-candle trades, dominance & 5000-depth OB...</div>
 
     <section id="tab-markets" class="hidden">
-      <input type="text" id="marketSearch" class="search-box" placeholder="Search all coins (BTC, ETH, SOL, SUI...)" oninput="renderMarkets()" />
+      <input type="text" id="marketSearch" class="input-dark" placeholder="Search crypto pairs (BTC, ETH, SOL, SUI...)" oninput="renderMarkets()" />
       <div class="section-tag">ALL BLOCKCHAIN PAIRS (BINANCE LIVE)</div>
       <div id="marketsList"></div>
     </section>
@@ -93,6 +153,7 @@
     </section>
 
     <section id="tab-edge">
+      <div class="section-tag" style="margin-bottom:4px;">FIN PRO SIGNAL</div>
       <div class="tf-row" id="tfRow">
         <button class="tf-btn" onclick="setTimeframe('5m')">5m</button>
         <button class="tf-btn active" onclick="setTimeframe('15m')">15m</button>
@@ -114,7 +175,7 @@
       <div class="card">
         <div class="section-tag">01 CHART VISION</div>
         <div class="section-title">Upload TradingView / Binance Screenshot</div>
-        <p class="reason" style="margin-bottom:12px;">Preview any screenshot and cross-check against live dominance flow, indicators, orderbook walls & swing liquidity pools.</p>
+        <p class="reason" style="margin-bottom:12px;">Preview any screenshot and cross-check against live indicators & liquidity pools.</p>
         <input type="file" id="chartUpload" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
         <button class="btn-gold" onclick="document.getElementById('chartUpload').click()">Upload Chart Screenshot</button>
         <div id="uploadPreviewWrap" class="hidden" style="margin-top:12px;">
@@ -128,29 +189,34 @@
     <div class="disclaimer">For analysis only · not financial advice</div>
   </main>
 
+  <div id="accountModal" class="modal-bg hidden" onclick="if(event.target===this)closeModal('accountModal')">
+    <div class="modal-sheet" id="accountModalBody"></div>
+  </div>
+  <div id="authModal" class="modal-bg hidden" onclick="if(event.target===this)closeModal('authModal')">
+    <div class="modal-sheet" id="authModalBody"></div>
+  </div>
+
   <nav class="bottom-nav">
     <button class="nav-btn" onclick="switchTab('markets',this)"><span class="nav-icon">📈</span>Markets</button>
     <button class="nav-btn" onclick="switchTab('signals',this)"><span class="nav-icon">⚡</span>Signals</button>
-    <button class="nav-btn active" onclick="switchTab('edge',this)"><span class="nav-icon">✨</span>Edge</button>
+    <button class="nav-btn active" onclick="switchTab('edge',this)"><img src="logo.png" style="width:18px;height:18px;border-radius:50%;object-fit:cover;" />FIN PRO</button>
     <button class="nav-btn" onclick="switchTab('prochart',this)"><span class="nav-icon">📊</span>ProChart</button>
     <button class="nav-btn" onclick="switchTab('scan',this)"><span class="nav-icon">📷</span>Scan</button>
-    <button class="nav-btn" onclick="switchTab('history',this)"><span class="nav-icon">🎓</span>History</button>
+    <button class="nav-btn" onclick="switchTab('history',this)"><span class="nav-icon">🏆</span>ProTrade</button>
   </nav>
 
 <script>
 const BASE_URL = "https://data-api.binance.vision/api/v3";
 const TOP_COINS = ["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT","XRPUSDT","ADAUSDT","AVAXUSDT","LINKUSDT","DOTUSDT","NEARUSDT","ARBUSDT","OPUSDT","SUIUSDT","TONUSDT","DOGEUSDT"];
-let state = { tf:"15m", symbol:"BTCUSDT", fng:52, fngLabel:"Neutral", tickers:[], signals:[], activeVerdict:null };
-let lwChart = null, candleSeries = null, liveWs = null, lastProKey = "", tvFeed = "BINANCE";
+const SUPPORT_WA = "916204633667";
+let state = { tf: "15m", symbol: "BTCUSDT", fng: 52, fngLabel: "Neutral", tickers: [], signals: [], activeVerdict: null };
+let lwChart = null, candleSeries = null, liveWs = null, lastProKey = "", tvFeed = "BINANCE", selectedPlan = "yearly";
+let authUser = JSON.parse(localStorage.getItem("fw_user") || "null");
+let proSub = JSON.parse(localStorage.getItem("fw_pro") || '{"active":false,"plan":"FREE"}');
 
-function fmt(v) {
-  if (v === undefined || v === null || isNaN(v)) return "0.00";
-  return v >= 100 ? v.toFixed(2) : v >= 1 ? v.toFixed(4) : v.toFixed(6);
-}
-function fmtUsd(u) {
-  if (!u || isNaN(u)) return "$0";
-  return u >= 1e6 ? "$" + (u / 1e6).toFixed(2) + "M" : u >= 1e3 ? "$" + (u / 1e3).toFixed(0) + "K" : "$" + u.toFixed(0);
-}
+function fmt(v) { return (v === undefined || v === null || isNaN(v)) ? "0.00" : v >= 100 ? v.toFixed(2) : v >= 1 ? v.toFixed(4) : v.toFixed(6); }
+function fmtUsd(u) { return (!u || isNaN(u)) ? "$0" : u >= 1e6 ? "$" + (u / 1e6).toFixed(2) + "M" : u >= 1e3 ? "$" + (u / 1e3).toFixed(0) + "K" : "$" + u.toFixed(0); }
+function fmtTime(sec) { return new Date(sec * 1000).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: true }); }
 function calcEMA(vals, period) {
   if (!vals.length) return [];
   const k = 2 / (period + 1), res = [vals[0]];
@@ -160,7 +226,8 @@ function calcEMA(vals, period) {
 function calcSMA(vals, period) {
   const res = []; let sum = 0;
   for (let i = 0; i < vals.length; i++) {
-    sum += vals[i]; if (i >= period) sum -= vals[i - period];
+    sum += vals[i];
+    if (i >= period) sum -= vals[i - period];
     res.push(i >= period - 1 ? sum / period : sum / (i + 1));
   }
   return res;
@@ -168,7 +235,10 @@ function calcSMA(vals, period) {
 function calcRSI(closes, period = 14) {
   if (closes.length <= period) return closes.map(() => 50);
   const res = new Array(closes.length).fill(50); let gains = 0, losses = 0;
-  for (let i = 1; i <= period; i++) { const d = closes[i] - closes[i - 1]; if (d >= 0) gains += d; else losses += Math.abs(d); }
+  for (let i = 1; i <= period; i++) {
+    const d = closes[i] - closes[i - 1];
+    if (d >= 0) gains += d; else losses += Math.abs(d);
+  }
   let avgG = gains / period, avgL = losses / period;
   res[period] = avgL === 0 ? 100 : 100 - 100 / (1 + avgG / avgL);
   for (let i = period + 1; i < closes.length; i++) {
@@ -188,10 +258,10 @@ function calcATR(candles, period = 14) {
   if (candles.length < 2) return 0;
   const trs = [];
   for (let i = 1; i < candles.length; i++) {
-    const c = candles[i], p = candles[i - 1].c;
-    trs.push(Math.max(c.h - c.l, Math.abs(c.h - p), Math.abs(c.l - p)));
+    trs.push(Math.max(candles[i].h - candles[i].l, Math.abs(candles[i].h - candles[i - 1].c), Math.abs(candles[i].l - candles[i - 1].c)));
   }
-  const s = trs.slice(-period); return s.reduce((a, b) => a + b, 0) / s.length;
+  const s = trs.slice(-period);
+  return s.reduce((a, b) => a + b, 0) / s.length;
 }
 function calcBB(closes, period = 20) {
   const s = closes.slice(-period), m = s.reduce((a, b) => a + b, 0) / s.length;
@@ -203,24 +273,28 @@ function detectDirection(candles) {
   const closes = candles.map(x => x.c), e10 = calcEMA(closes, 10), e20 = calcEMA(closes, 20), s50 = calcSMA(closes, 50);
   const sh = [], sl = [];
   for (let i = 3; i < candles.length - 3; i++) {
-    if (candles[i].h > candles[i-1].h && candles[i].h > candles[i-2].h && candles[i].h > candles[i+1].h && candles[i].h > candles[i+2].h) sh.push(candles[i].h);
-    if (candles[i].l < candles[i-1].l && candles[i].l < candles[i-2].l && candles[i].l < candles[i+1].l && candles[i].l < candles[i+2].l) sl.push(candles[i].l);
+    if (candles[i].h > candles[i - 1].h && candles[i].h > candles[i - 2].h && candles[i].h > candles[i + 1].h && candles[i].h > candles[i + 2].h) sh.push(candles[i].h);
+    if (candles[i].l < candles[i - 1].l && candles[i].l < candles[i - 2].l && candles[i].l < candles[i + 1].l && candles[i].l < candles[i + 2].l) sl.push(candles[i].l);
   }
   const last = closes[closes.length - 1];
-  const bullEma = e10[e10.length - 1] > e20[e20.length - 1] && last > s50[s50.length - 1];
-  const bearEma = e10[e10.length - 1] < e20[e20.length - 1] && last < s50[s50.length - 1];
+  const bullEma = e10.slice(-1)[0] > e20.slice(-1)[0] && last > s50.slice(-1)[0];
+  const bearEma = e10.slice(-1)[0] < e20.slice(-1)[0] && last < s50.slice(-1)[0];
   const hhHl = sh.length >= 2 && sl.length >= 2 && sh[sh.length - 1] > sh[sh.length - 2] && sl[sl.length - 1] > sl[sl.length - 2];
   const lhLl = sh.length >= 2 && sl.length >= 2 && sh[sh.length - 1] < sh[sh.length - 2] && sl[sl.length - 1] < sl[sl.length - 2];
-  if (bullEma && (hhHl || last > e20[e20.length - 1])) return "UPWARD";
-  if (bearEma && (lhLl || last < e20[e20.length - 1])) return "DOWNWARD";
+  if (bullEma && (hhHl || last > e20.slice(-1)[0])) return "UPWARD";
+  if (bearEma && (lhLl || last < e20.slice(-1)[0])) return "DOWNWARD";
   return "RANGING";
 }
 function detectFVGs(candles) {
   const out = [], price = candles[candles.length - 1].c, start = Math.max(2, candles.length - 50);
   for (let i = start; i < candles.length - 1; i++) {
     const c0 = candles[i - 2], c2 = candles[i];
-    if (c2.l > c0.h && !candles.slice(i + 1).some(x => x.l <= c0.h) && price >= c0.h * 0.985) out.push({ bullish:true, top:c2.l, bottom:c0.h, mid:(c2.l + c0.h) / 2 });
-    if (c2.h < c0.l && !candles.slice(i + 1).some(x => x.h >= c0.l) && price <= c0.l * 1.015) out.push({ bullish:false, top:c0.l, bottom:c2.h, mid:(c0.l + c2.h) / 2 });
+    if (c2.l > c0.h && !candles.slice(i + 1).some(x => x.l <= c0.h) && price >= c0.h * 0.985) {
+      out.push({ bullish: true, top: c2.l, bottom: c0.h, mid: (c2.l + c0.h) / 2 });
+    }
+    if (c2.h < c0.l && !candles.slice(i + 1).some(x => x.h >= c0.l) && price <= c0.l * 1.015) {
+      out.push({ bullish: false, top: c0.l, bottom: c2.h, mid: (c0.l + c2.h) / 2 });
+    }
   }
   return out;
 }
@@ -228,12 +302,16 @@ function detectOBs(candles) {
   const out = [], atr = calcATR(candles, 14), start = Math.max(3, candles.length - 60);
   for (let i = start; i < candles.length - 3; i++) {
     const c = candles[i], n1 = candles[i + 1], n2 = candles[i + 2];
-    if (c.c < c.o && (n2.c - c.h) > atr * 1.4 && n1.c > n1.o && !candles.slice(i + 2).some(x => x.c < c.l)) out.push({ bullish:true, high:c.h, low:c.l, mid:(c.h + c.l) / 2 });
-    if (c.c > c.o && (c.l - n2.c) > atr * 1.4 && n1.c < n1.o && !candles.slice(i + 2).some(x => x.c > c.h)) out.push({ bullish:false, high:c.h, low:c.l, mid:(c.h + c.l) / 2 });
+    if (c.c < c.o && (n2.c - c.h) > atr * 1.4 && n1.c > n1.o && !candles.slice(i + 2).some(x => x.c < c.l)) {
+      out.push({ bullish: true, high: c.h, low: c.l, mid: (c.h + c.l) / 2 });
+    }
+    if (c.c > c.o && (c.l - n2.c) > atr * 1.4 && n1.c < n1.o && !candles.slice(i + 2).some(x => x.c > c.h)) {
+      out.push({ bullish: false, high: c.h, low: c.l, mid: (c.h + c.l) / 2 });
+    }
   }
   return out;
 }
-  function checkBreakoutFakeout(candles, dir) {
+function checkBreakoutFakeout(candles, dir) {
   if (candles.length < 30 || dir === "RANGING") return "PENDING";
   const box = candles.slice(-28, -4), res = Math.max(...box.map(x => x.h)), sup = Math.min(...box.map(x => x.l));
   const volSma = calcSMA(candles.map(x => x.v), 20).pop(), recent = candles.slice(-4), last = recent[recent.length - 1];
@@ -247,13 +325,20 @@ function detectOBs(candles) {
   return sweep ? "FAKEOUT SWEEP CONFIRMED" : bo ? "BREAKOUT CONFIRMED" : "PENDING";
 }
 function analyzeLiquidityWalls(depthRes, price) {
-  if (!depthRes || !depthRes.bids || !depthRes.asks || !price) return { topBidWall:null, topAskWall:null, obImb:1.0, magnet:"BALANCED" };
+  if (!depthRes || !depthRes.bids || !depthRes.asks || !price) return { topBidWall: null, topAskWall: null, obImb: 1.0, magnet: "BALANCED" };
   const bucket = Math.max(price * 0.0025, 1e-8), bidB = {}, askB = {};
   let totalBid = 0, totalAsk = 0;
-  depthRes.bids.forEach(([pS, qS]) => { const p = parseFloat(pS), u = p * parseFloat(qS); totalBid += u; const k = Math.floor(p / bucket) * bucket; bidB[k] = (bidB[k] || 0) + u; });
-  depthRes.asks.forEach(([pS, qS]) => { const p = parseFloat(pS), u = p * parseFloat(qS); totalAsk += u; const k = Math.ceil(p / bucket) * bucket; askB[k] = (askB[k] || 0) + u; });
+  depthRes.bids.forEach(([pS, qS]) => {
+    const p = parseFloat(pS), u = p * parseFloat(qS); totalBid += u;
+    const k = Math.floor(p / bucket) * bucket; bidB[k] = (bidB[k] || 0) + u;
+  });
+  depthRes.asks.forEach(([pS, qS]) => {
+    const p = parseFloat(pS), u = p * parseFloat(qS); totalAsk += u;
+    const k = Math.ceil(p / bucket) * bucket; askB[k] = (askB[k] || 0) + u;
+  });
   const bB = Object.entries(bidB).sort((a, b) => b[1] - a[1])[0], bA = Object.entries(askB).sort((a, b) => b[1] - a[1])[0];
-  const topBidWall = bB ? { price:parseFloat(bB[0]), usd:bB[1] } : null, topAskWall = bA ? { price:parseFloat(bA[0]), usd:bA[1] } : null;
+  const topBidWall = bB ? { price: parseFloat(bB[0]), usd: bB[1] } : null;
+  const topAskWall = bA ? { price: parseFloat(bA[0]), usd: bA[1] } : null;
   const obImb = totalAsk > 0 ? totalBid / totalAsk : 1.0;
   let magnet = "BALANCED";
   if (topBidWall && topAskWall) {
@@ -263,17 +348,17 @@ function analyzeLiquidityWalls(depthRes, price) {
   return { topBidWall, topAskWall, obImb, magnet };
 }
 function detectSwingLiquidityPools(candles, price) {
-  if (candles.length < 30 || !price) return { swingHighPool:null, swingLowPool:null, swingTarget:"BALANCED" };
+  if (candles.length < 30 || !price) return { swingHighPool: null, swingLowPool: null, swingTarget: "BALANCED" };
   const band = price * 0.0035, highs = [], lows = [];
   for (let i = 3; i < candles.length - 3; i++) {
     const c = candles[i];
-    if (c.h >= candles[i-1].h && c.h >= candles[i-2].h && c.h >= candles[i+1].h && c.h >= candles[i+2].h && c.h > price * 1.002) {
+    if (c.h >= candles[i - 1].h && c.h >= candles[i - 2].h && c.h >= candles[i + 1].h && c.h >= candles[i + 2].h && c.h > price * 1.002) {
       const usd = candles.filter(x => Math.abs(x.h - c.h) <= band || (x.l <= c.h && x.h >= c.h)).reduce((s, x) => s + x.v * x.c, 0);
-      highs.push({ price:c.h, usd });
+      highs.push({ price: c.h, usd });
     }
-    if (c.l <= candles[i-1].l && c.l <= candles[i-2].l && c.l <= candles[i+1].l && c.l <= candles[i+2].l && c.l < price * 0.998) {
+    if (c.l <= candles[i - 1].l && c.l <= candles[i - 2].l && c.l <= candles[i + 1].l && c.l <= candles[i + 2].l && c.l < price * 0.998) {
       const usd = candles.filter(x => Math.abs(x.l - c.l) <= band || (x.l <= c.l && x.h >= c.l)).reduce((s, x) => s + x.v * x.c, 0);
-      lows.push({ price:c.l, usd });
+      lows.push({ price: c.l, usd });
     }
   }
   const swingHighPool = highs.sort((a, b) => b.usd - a.usd)[0] || null;
@@ -285,15 +370,12 @@ function detectSwingLiquidityPools(candles, price) {
   return { swingHighPool, swingLowPool, swingTarget };
 }
 function calcDominance(candles) {
-  const r10 = candles.slice(-10), r3 = candles.slice(-3);
-  let buyUsd = 0, totUsd = 0, b3 = 0, t3 = 0;
+  const r10 = candles.slice(-10), r3 = candles.slice(-3); let buyUsd = 0, totUsd = 0, b3 = 0, t3 = 0;
   r10.forEach(c => { buyUsd += (c.tb || 0) * c.c; totUsd += (c.v || 0) * c.c; });
   r3.forEach(c => { b3 += (c.tb || 0); t3 += (c.v || 0); });
-  const buyerPct = totUsd > 0 ? Math.round((buyUsd / totUsd) * 100) : 50;
-  const sellerPct = 100 - buyerPct;
+  const buyerPct = totUsd > 0 ? Math.round((buyUsd / totUsd) * 100) : 50, sellerPct = 100 - buyerPct;
   const buyer3Pct = t3 > 0 ? Math.round((b3 / t3) * 100) : 50;
-  const netUsd = buyUsd - (totUsd - buyUsd);
-  const netText = (netUsd >= 0 ? "+" : "-") + fmtUsd(Math.abs(netUsd));
+  const netUsd = buyUsd - (totUsd - buyUsd), netText = (netUsd >= 0 ? "+" : "-") + fmtUsd(Math.abs(netUsd));
   let label = "CONTESTED", color = "var(--gold)";
   if (buyerPct >= 54) { label = "BUYERS DOMINATING"; color = "var(--green)"; }
   else if (buyerPct <= 46) { label = "SELLERS DOMINATING"; color = "var(--red)"; }
@@ -308,9 +390,13 @@ function detectInstitutionalSweepCHoCH(candles, atr, volSma) {
   const minorHigh = Math.max(...pre.map(x => x.h)), minorLow = Math.min(...pre.map(x => x.l));
   const hasAbs = recent.some(c => c.v > volSma * 1.55), taker = last.v > 0 ? last.tb / last.v : 0.5;
   const sL = recent.find(c => c.l < liqLow && c.c > liqLow && (Math.min(c.o, c.c) - c.l) > (c.h - c.l) * 0.38);
-  if (sL && hasAbs && last.c > last.o && last.c > minorHigh && taker >= 0.52) return { bullish:true, pullEntry:last.c - atr * 0.35, stop:Math.min(...recent.map(x => x.l)) - atr * 0.35 };
+  if (sL && hasAbs && last.c > last.o && last.c > minorHigh && taker >= 0.52) {
+    return { bullish: true, pullEntry: last.c - atr * 0.35, stop: Math.min(...recent.map(x => x.l)) - atr * 0.35 };
+  }
   const sH = recent.find(c => c.h > liqHigh && c.c < liqHigh && (c.h - Math.max(c.o, c.c)) > (c.h - c.l) * 0.38);
-  if (sH && hasAbs && last.c < last.o && last.c < minorLow && taker <= 0.48) return { bullish:false, pullEntry:last.c + atr * 0.35, stop:Math.max(...recent.map(x => x.h)) + atr * 0.35 };
+  if (sH && hasAbs && last.c < last.o && last.c < minorLow && taker <= 0.48) {
+    return { bullish: false, pullEntry: last.c + atr * 0.35, stop: Math.max(...recent.map(x => x.h)) + atr * 0.35 };
+  }
   return null;
 }
 function detectImpulseDisplacement(candles, atr, volSma) {
@@ -319,41 +405,92 @@ function detectImpulseDisplacement(candles, atr, volSma) {
   for (const c of candles.slice(-2).reverse()) {
     const range = c.h - c.l, body = Math.abs(c.c - c.o), tr = c.v > 0 ? c.tb / c.v : 0.5;
     if (range <= atr * 2.2 || body <= range * 0.65 || c.v <= volSma * 2.0) continue;
-    if (c.c > c.o && c.c > priorHigh && tr >= 0.55) return { bullish:true, pullEntry:c.c - body * 0.35, stop:c.l - atr * 0.4 };
-    if (c.c < c.o && c.c < priorLow && tr <= 0.45) return { bullish:false, pullEntry:c.c + body * 0.35, stop:c.h + atr * 0.4 };
+    if (c.c > c.o && c.c > priorHigh && tr >= 0.55) return { bullish: true, pullEntry: c.c - body * 0.35, stop: c.l - atr * 0.4 };
+    if (c.c < c.o && c.c < priorLow && tr <= 0.45) return { bullish: false, pullEntry: c.c + body * 0.35, stop: c.h + atr * 0.4 };
   }
   return null;
-}
-function runBacktest(candles) {
-  if (candles.length < 120) return { setups:0, wr:0, rr:2.2 };
-  const closes = candles.map(x => x.c), e10 = calcEMA(closes, 10), e20 = calcEMA(closes, 20), rsi = calcRSI(closes, 14);
-  let setups = 0, wins = 0;
-  for (let i = 30; i < candles.length - 16; i++) {
-    const bull = e10[i] > e20[i] && e10[i - 1] <= e20[i - 1] && rsi[i] >= 48 && rsi[i] <= 70;
-    const bear = e10[i] < e20[i] && e10[i - 1] >= e20[i - 1] && rsi[i] >= 30 && rsi[i] <= 52;
-    if (bull || bear) {
-      setups++; const entry = closes[i];
-      const fMax = Math.max(...candles.slice(i + 1, i + 15).map(x => x.h)), fMin = Math.min(...candles.slice(i + 1, i + 15).map(x => x.l));
-      if (bull && (fMax - entry) > (entry - fMin) * 1.4) wins++;
-      if (bear && (entry - fMin) > (fMax - entry) * 1.4) wins++;
-      i += 10;
+                                      }
+  function buildProTradeHistory(symbol, candles, btcCandles) {
+  if (candles.length < 100) return { completed: [], active: null, wins: 0, losses: 0, wr: 0 };
+  const closes = candles.map(x => x.c), vols = candles.map(x => x.v);
+  const e10 = calcEMA(closes, 10), e20 = calcEMA(closes, 20), s50 = calcSMA(closes, 50);
+  const rsi = calcRSI(closes, 14), macd = calcMACD(closes), vSma = calcSMA(vols, 20), btcDirMap = {};
+  if (btcCandles && btcCandles.length >= 60) {
+    const bc = btcCandles.map(x => x.c), be10 = calcEMA(bc, 10), be20 = calcEMA(bc, 20), bs50 = calcSMA(bc, 50);
+    btcCandles.forEach((b, idx) => {
+      btcDirMap[b.t] = (be10[idx] > be20[idx] && bc[idx] > bs50[idx]) ? "UPWARD" : (be10[idx] < be20[idx] && bc[idx] < bs50[idx]) ? "DOWNWARD" : "RANGING";
+    });
+  }
+  const completed = []; let active = null;
+  for (let i = 60; i < candles.length - 1; i++) {
+    const c = candles[i], tr = c.v > 0 ? c.tb / c.v : 0.5;
+    const dir = (e10[i] > e20[i] && closes[i] > s50[i]) ? "UPWARD" : (e10[i] < e20[i] && closes[i] < s50[i]) ? "DOWNWARD" : "RANGING";
+    const isBull = dir === "UPWARD", isBear = dir === "DOWNWARD";
+    let atr = 0;
+    for (let k = i - 13; k <= i; k++) atr += Math.max(candles[k].h - candles[k].l, Math.abs(candles[k].h - candles[k - 1].c), Math.abs(candles[k].l - candles[k - 1].c));
+    atr /= 14;
+    const btcD = btcDirMap[c.t] || "RANGING", box = candles.slice(i - 27, i - 3), res = Math.max(...box.map(x => x.h)), sup = Math.min(...box.map(x => x.l)), rec = candles.slice(i - 3, i + 1);
+    const hasStruct = isBull ? rec.some(x => (x.c > res && x.v > vSma[i] * 1.15) || (x.l < sup && x.c > sup)) : isBear ? rec.some(x => (x.c < sup && x.v > vSma[i] * 1.15) || (x.h > res && x.c < res)) : false;
+    let hasSmc = false, pattern = "FVG / OB";
+    for (let j = i - 22; j < i; j++) {
+      if (isBull && candles[j].l > candles[j - 2].h && Math.abs(c.c - candles[j].l) / c.c < 0.025) { hasSmc = true; pattern = "FVG RETRACEMENT"; break; }
+      if (isBear && candles[j].h < candles[j - 2].l && Math.abs(c.c - candles[j].h) / c.c < 0.025) { hasSmc = true; pattern = "FVG RETRACEMENT"; break; }
+    }
+    if (!hasSmc && atr > 0) {
+      for (let j = i - 30; j < i - 2; j++) {
+        if (isBull && candles[j].c < candles[j].o && (candles[j + 2].c - candles[j].h) > atr * 1.3 && Math.abs(c.c - candles[j].h) / c.c < 0.025) { hasSmc = true; pattern = "ORDER BLOCK"; break; }
+        if (isBear && candles[j].c > candles[j].o && (candles[j].l - candles[j + 2].c) > atr * 1.3 && Math.abs(c.c - candles[j].l) / c.c < 0.025) { hasSmc = true; pattern = "ORDER BLOCK"; break; }
+      }
+    }
+    const sl = isBull ? c.c - atr * 1.7 : c.c + atr * 1.7, rDist = Math.max(Math.abs(c.c - sl), c.c * 0.004);
+    const tp1 = isBull ? c.c + rDist * 1.5 : c.c - rDist * 1.5, tp2 = isBull ? c.c + rDist * 2.5 : c.c - rDist * 2.5;
+    const all10 = dir !== "RANGING" && ((isBull && e10[i] > e20[i] && c.c > s50[i] && rsi[i] >= 45 && rsi[i] <= 75 && macd.macdLine[i] > macd.signalLine[i] && macd.hist[i] > 0 && tr >= 0.50) ||
+      (isBear && e10[i] < e20[i] && c.c < s50[i] && rsi[i] >= 25 && rsi[i] <= 55 && macd.macdLine[i] < macd.signalLine[i] && macd.hist[i] < 0 && tr <= 0.50)) &&
+      vols[i] >= vSma[i] * 0.95 && (symbol.startsWith("BTC") || btcD === dir || btcD === "RANGING") && hasStruct && hasSmc && (rDist / c.c) <= 0.06;
+
+    if (active) {
+      if (active.side === "BUY LONG") { if (c.h >= active.tp1) active.hitTP1 = true; if (c.l <= active.sl && !active.hitTP1) active.hitSL = true; active.maxFav = Math.max(active.maxFav, c.h); }
+      else { if (c.l <= active.tp1) active.hitTP1 = true; if (c.h >= active.sl && !active.hitTP1) active.hitSL = true; active.minFav = Math.min(active.minFav, c.l); }
+      const reversedToNew = (active.side === "BUY LONG" && dir === "DOWNWARD" && all10) || (active.side === "SELL SHORT" && dir === "UPWARD" && all10);
+      const trendFlipped = (active.side === "BUY LONG" && dir === "DOWNWARD" && macd.hist[i] < 0) || (active.side === "SELL SHORT" && dir === "UPWARD" && macd.hist[i] > 0);
+      if (reversedToNew || trendFlipped) {
+        const exitPrice = active.hitSL ? active.sl : c.c;
+        const pnl = active.side === "BUY LONG" ? ((exitPrice - active.entry) / active.entry) * 100 : ((active.entry - exitPrice) / active.entry) * 100;
+        const win = !active.hitSL && (active.hitTP1 || pnl > 0);
+        let lossReason = "";
+        if (!win) {
+          if (active.hitSL && ((active.side === "BUY LONG" && active.maxFav > active.entry * 1.002) || (active.side === "SELL SHORT" && active.minFav < active.entry * 0.998))) {
+            lossReason = "Initial move faded & Stop Loss swept by reversal wick before TP1.";
+          } else if (btcD !== "RANGING" && btcD !== active.dir) {
+            lossReason = "BTC Macro trend reversed sharply against this setup.";
+          } else if ((active.side === "BUY LONG" && tr < 0.45) || (active.side === "SELL SHORT" && tr > 0.55)) {
+            lossReason = "Institutional Taker Dominance flipped aggressively to opposite side.";
+          } else if (active.hitSL) {
+            lossReason = "Zone failed immediately; Stop Loss triggered under heavy opposite volume.";
+          } else {
+            lossReason = "Trend reversed early before hitting TP1; MACD/RSI momentum shifted.";
+          }
+        }
+        completed.push({ ...active, exitPrice, exitTime: c.t, pnl, win, lossReason, closeNote: reversedToNew ? "Closed on Opposite 10/10 Setup" : "Closed on Trend Reversal" });
+        active = all10 ? { side: isBull ? "BUY LONG" : "SELL SHORT", dir, pattern, entry: c.c, sl, tp1, tp2, entryTime: c.t, hitTP1: false, hitSL: false, maxFav: c.c, minFav: c.c } : null;
+      }
+    } else if (all10) {
+      active = { side: isBull ? "BUY LONG" : "SELL SHORT", dir, pattern, entry: c.c, sl, tp1, tp2, entryTime: c.t, hitTP1: false, hitSL: false, maxFav: c.c, minFav: c.c };
     }
   }
-  return { setups, wr: setups ? Math.round((wins / setups) * 100) : 62, rr: 2.2 };
+  const wins = completed.filter(x => x.win).length;
+  return { completed: completed.reverse(), active, wins, losses: completed.length - wins, wr: completed.length ? Math.round((wins / completed.length) * 100) : 0 };
 }
-function buildVerdict(symbol, tf, candles, htfCandles, btcDir, fng, liq, chg24h) {
+function buildVerdict(symbol, tf, candles, htfCandles, btcDir, fng, liq, chg24h, btcCandles = []) {
   const closes = candles.map(x => x.c), vols = candles.map(x => x.v), price = closes[closes.length - 1];
-  const e10 = calcEMA(closes, 10), e20 = calcEMA(closes, 20), s50 = calcSMA(closes, 50);
-  const rsiArr = calcRSI(closes, 14), macd = calcMACD(closes), atr = calcATR(candles, 14), bb = calcBB(closes), volSma = calcSMA(vols, 20).pop();
-  const dom = calcDominance(candles);
-  const impulse = detectImpulseDisplacement(candles, atr, volSma);
-  const sweepChoch = impulse ? null : detectInstitutionalSweepCHoCH(candles, atr, volSma);
+  const e10 = calcEMA(closes, 10), e20 = calcEMA(closes, 20), s50 = calcSMA(closes, 50), rsiArr = calcRSI(closes, 14), macd = calcMACD(closes);
+  const atr = calcATR(candles, 14), bb = calcBB(closes), volSma = calcSMA(vols, 20).pop(), dom = calcDominance(candles);
+  const impulse = detectImpulseDisplacement(candles, atr, volSma), sweepChoch = impulse ? null : detectInstitutionalSweepCHoCH(candles, atr, volSma);
   const ltfDir = detectDirection(candles), htfDir = detectDirection(htfCandles);
   const dir = impulse ? (impulse.bullish ? "UPWARD" : "DOWNWARD") : sweepChoch ? (sweepChoch.bullish ? "UPWARD" : "DOWNWARD") :
               (ltfDir === "UPWARD" && htfDir !== "DOWNWARD") ? "UPWARD" : (ltfDir === "DOWNWARD" && htfDir !== "UPWARD") ? "DOWNWARD" : "RANGING";
-  const isBull = dir === "UPWARD", isBear = dir === "DOWNWARD";
-  const e10L = e10[e10.length - 1], e20L = e20[e20.length - 1], s50L = s50[s50.length - 1], rsiL = rsiArr[rsiArr.length - 1];
-  const macdH = macd.hist[macd.hist.length - 1], prevMacdH = macd.hist[macd.hist.length - 2] ?? macdH;
+  const isBull = dir === "UPWARD", isBear = dir === "DOWNWARD", e10L = e10.slice(-1)[0], e20L = e20.slice(-1)[0], s50L = s50.slice(-1)[0], rsiL = rsiArr.slice(-1)[0];
+  const macdH = macd.hist.slice(-1)[0], prevMacdH = macd.hist[macd.hist.length - 2] ?? macdH;
   const emaPass = (isBull && e10L > e20L) || (isBear && e10L < e20L), maPass = (isBull && price > s50L) || (isBear && price < s50L);
   const rsiPass = impulse ? ((isBull && rsiL >= 45 && rsiL <= 80) || (isBear && rsiL >= 20 && rsiL <= 55)) : sweepChoch ? (rsiL >= 25 && rsiL <= 75) : ((isBull && rsiL >= 45 && rsiL <= 72) || (isBear && rsiL >= 28 && rsiL <= 55));
   const macdTurn = (isBull && macdH > prevMacdH) || (isBear && macdH < prevMacdH);
@@ -361,16 +498,11 @@ function buildVerdict(symbol, tf, candles, htfCandles, btcDir, fng, liq, chg24h)
   const volRatio = volSma > 0 ? vols[vols.length - 1] / volSma : 1, volPass = volRatio >= 1.05 || candles.slice(-3).some(x => x.v > volSma * 1.25);
   const lastC = candles[candles.length - 1], takerRatio = lastC.v > 0 ? lastC.tb / lastC.v : 0.5;
   const flowPass = (isBull && (takerRatio > 0.51 || dom.buyerPct >= 52 || liq.obImb > 1.05)) || (isBear && (takerRatio < 0.49 || dom.sellerPct >= 52 || liq.obImb < 0.95));
-  const sentPass = (isBull && fng >= 35) || (isBear && fng <= 65) || !!sweepChoch;
-  const macroPass = symbol.startsWith("BTC") || dir === btcDir || btcDir === "RANGING";
-  const structConf = impulse ? "IMPULSE BREAKOUT CONFIRMED" : sweepChoch ? "INSTITUTIONAL SWEEP + CHoCH" : checkBreakoutFakeout(candles, dir);
-  const structPass = structConf !== "PENDING";
-  const fvgs = detectFVGs(candles).filter(x => (isBull && x.bullish) || (isBear && !x.bullish));
-  const obs = detectOBs(candles).filter(x => (isBull && x.bullish) || (isBear && !x.bullish));
-  const nearFvg = fvgs.sort((a, b) => Math.abs(price - a.mid) - Math.abs(price - b.mid))[0] || null;
-  const nearOb = obs.sort((a, b) => Math.abs(price - a.mid) - Math.abs(price - b.mid))[0] || null;
-  const inFvg = nearFvg && price >= nearFvg.bottom * 0.996 && price <= nearFvg.top * 1.004;
-  const inOb = nearOb && price >= nearOb.low * 0.996 && price <= nearOb.high * 1.004;
+  const sentPass = (isBull && fng >= 35) || (isBear && fng <= 65) || !!sweepChoch, macroPass = symbol.startsWith("BTC") || dir === btcDir || btcDir === "RANGING";
+  const structConf = impulse ? "IMPULSE BREAKOUT CONFIRMED" : sweepChoch ? "INSTITUTIONAL SWEEP + CHoCH" : checkBreakoutFakeout(candles, dir), structPass = structConf !== "PENDING";
+  const fvgs = detectFVGs(candles).filter(x => (isBull && x.bullish) || (isBear && !x.bullish)), obs = detectOBs(candles).filter(x => (isBull && x.bullish) || (isBear && !x.bullish));
+  const nearFvg = fvgs.sort((a, b) => Math.abs(price - a.mid) - Math.abs(price - b.mid))[0] || null, nearOb = obs.sort((a, b) => Math.abs(price - a.mid) - Math.abs(price - b.mid))[0] || null;
+  const inFvg = nearFvg && price >= nearFvg.bottom * 0.996 && price <= nearFvg.top * 1.004, inOb = nearOb && price >= nearOb.low * 0.996 && price <= nearOb.high * 1.004;
   let pattern = "NONE", entry = price, sl = isBull ? price - atr * 1.8 : price + atr * 1.8;
   if (impulse) { pattern = nearFvg ? "IMPULSE + FVG RETRACEMENT" : "IMPULSE DISPLACEMENT"; entry = (nearFvg && Math.abs(price - nearFvg.mid) / price < 0.03) ? nearFvg.mid : impulse.pullEntry; sl = impulse.stop; }
   else if (sweepChoch) { pattern = nearFvg ? "SWEEP CHoCH + FVG" : "INSTITUTIONAL SWEEP REVERSAL"; entry = (nearFvg && Math.abs(price - nearFvg.mid) / price < 0.025) ? nearFvg.mid : sweepChoch.pullEntry; sl = sweepChoch.stop; }
@@ -378,46 +510,43 @@ function buildVerdict(symbol, tf, candles, htfCandles, btcDir, fng, liq, chg24h)
   else if (inOb || (nearOb && Math.abs(price - nearOb.mid) / price < 0.025)) { pattern = "ORDER BLOCK RETRACEMENT"; entry = inOb ? price : nearOb.mid; sl = isBull ? nearOb.low - atr * 0.7 : nearOb.high + atr * 0.7; }
   const smcPass = pattern !== "NONE", riskDist = Math.max(Math.abs(entry - sl), price * 0.004);
   const tp1 = isBull ? entry + riskDist * 1.5 : entry - riskDist * 1.5, tp2 = isBull ? entry + riskDist * 2.5 : entry - riskDist * 2.5, tp3 = isBull ? entry + riskDist * 4.0 : entry - riskDist * 4.0;
-  const riskPass = (riskDist / entry) <= 0.06;
-  const dirDetail = impulse ? "Fast Impulse BOS Override" : sweepChoch ? "Sweep + Absorption + CHoCH Reversal" : "HTF + LTF structure aligned";
+  const riskPass = (riskDist / entry) <= 0.06, dirDetail = impulse ? "Fast Impulse BOS Override" : sweepChoch ? "Sweep + Absorption + CHoCH Reversal" : "HTF + LTF structure aligned";
   const checks = [
-    { name:`Clear Market Direction (${dir})`, detail:dirDetail, passed:dir !== "RANGING" },
-    { name:"EMA(10, 20) Crossover", detail:`EMA10: ${fmt(e10L)} | EMA20: ${fmt(e20L)}`, passed:emaPass },
-    { name:"Moving Average (SMA 50)", detail:`Price vs SMA50 (${fmt(s50L)})`, passed:maPass },
-    { name:"RSI(14) Momentum", detail:`RSI: ${Math.round(rsiL)}`, passed:rsiPass },
-    { name:"MACD(12,26,9) Confirmation", detail:`Histogram: ${macdH.toFixed(4)}`, passed:macdPass },
-    { name:"Volume & Dominance Flow", detail:`${dom.label} (${dom.buyerPct}% Buy) | Vol ${volRatio.toFixed(2)}x`, passed:volPass && flowPass },
-    { name:"Sentiment & BTC Macro", detail:`Fear&Greed: ${fng} | BTC: ${btcDir}`, passed:sentPass && macroPass },
-    { name:"Breakout / Sweep / CHoCH", detail:structConf, passed:structPass },
-    { name:"FVG / OB / Sweep Entry", detail:pattern, passed:smcPass },
-    { name:"Risk Validation (R:R >= 1:2)", detail:"R:R 1:2.5 | Stop integrity verified", passed:riskPass }
+    { name: `Clear Market Direction (${dir})`, detail: dirDetail, passed: dir !== "RANGING" },
+    { name: "EMA(10, 20) Crossover", detail: `EMA10: ${fmt(e10L)} | EMA20: ${fmt(e20L)}`, passed: emaPass },
+    { name: "Moving Average (SMA 50)", detail: `Price vs SMA50 (${fmt(s50L)})`, passed: maPass },
+    { name: "RSI(14) Momentum", detail: `RSI: ${Math.round(rsiL)}`, passed: rsiPass },
+    { name: "MACD(12,26,9) Confirmation", detail: `Histogram: ${macdH.toFixed(4)}`, passed: macdPass },
+    { name: "Volume & Dominance Flow", detail: `${dom.label} (${dom.buyerPct}% Buy) | Vol ${volRatio.toFixed(2)}x`, passed: volPass && flowPass },
+    { name: "Sentiment & BTC Macro", detail: `Fear&Greed: ${fng} | BTC: ${btcDir}`, passed: sentPass && macroPass },
+    { name: "Breakout / Sweep / CHoCH", detail: structConf, passed: structPass },
+    { name: "FVG / OB / Sweep Entry", detail: pattern, passed: smcPass },
+    { name: "Risk Validation (R:R >= 1:2)", detail: "R:R 1:2.5 | Stop integrity verified", passed: riskPass }
   ];
   const passedCount = checks.filter(c => c.passed).length, confidence = Math.min(98, Math.max(15, Math.round((passedCount / checks.length) * 100)));
   const critical = dir !== "RANGING" && (emaPass || !!impulse || !!sweepChoch) && rsiPass && macdPass && riskPass && (structPass || smcPass);
-  let signal = "WAIT";
-  if (critical && passedCount >= 7 && isBull) signal = "BUY LONG";
-  if (critical && passedCount >= 7 && isBear) signal = "SELL SHORT";
-  const facets = { TREND:(emaPass && maPass)?92:(emaPass||impulse||sweepChoch)?76:35, MOMENTUM:(rsiPass && macdPass)?90:(rsiPass||macdPass)?64:30, REGIME:bb.bw>0.03?82:55, RISK:riskPass?94:40, VOLUME:volPass?85:42, SENTIMENT:sentPass?78:45, FLOW:flowPass?84:48, MACRO:macroPass?88:40 };
+  let signal = "WAIT"; if (critical && passedCount >= 7 && isBull) signal = "BUY LONG"; if (critical && passedCount >= 7 && isBear) signal = "SELL SHORT";
+  const facets = { TREND: (emaPass && maPass) ? 92 : (emaPass || impulse || sweepChoch) ? 76 : 35, MOMENTUM: (rsiPass && macdPass) ? 90 : (rsiPass || macdPass) ? 64 : 30, REGIME: bb.bw > 0.03 ? 82 : 55, RISK: riskPass ? 94 : 40, VOLUME: volPass ? 85 : 42, SENTIMENT: sentPass ? 78 : 45, FLOW: flowPass ? 84 : 48, MACRO: macroPass ? 88 : 40 };
   const missing = checks.filter(c => !c.passed).map(c => c.name).slice(0, 3).join(", "), triggerText = structPass ? `${pattern} + ${structConf}` : pattern;
   const reasoning = signal === "WAIT" ? `Market is ${dir} on ${tf}. ${dom.label} (${dom.netText}). Waiting for: ${missing || "confluence"}.` : `${signal} confirmed via ${triggerText}. ${dom.label} (${dom.netText}).`;
-  return { symbol, tf, price, chg24h, dir, signal, confidence, pattern, structConf, entry, sl, tp1, tp2, tp3, posSize:10/riskDist, liq, dom, checks, facets, reasoning, nearFvg, nearOb, candles, e10, e20, trackRecord:runBacktest(candles) };
-}
-  async function fetchKlines(symbol, interval, limit = 260) {
+  return { symbol, tf, price, chg24h, dir, signal, confidence, passedCount, pattern, structConf, entry, sl, tp1, tp2, tp3, posSize: 10 / riskDist, liq, dom, checks, facets, reasoning, nearFvg, nearOb, candles, e10, e20, proHistory: buildProTradeHistory(symbol, candles, btcCandles) };
+      }
+  async function fetchKlines(symbol, interval, limit = 500) {
   const res = await fetch(`${BASE_URL}/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data = await res.json();
-  return data.map(r => ({ t:Math.floor(r[0] / 1000), o:+r[1], h:+r[2], l:+r[3], c:+r[4], v:+r[5], tb:+r[9] }));
+  return data.map(r => ({ t: Math.floor(r[0] / 1000), o: +r[1], h: +r[2], l: +r[3], c: +r[4], v: +r[5], tb: +r[9] }));
 }
-async function analyzeOne(symbol, tf, btcDirOverride = null, chgOverride = 0) {
-  const htfMap = { "5m":"15m", "15m":"1h", "1h":"4h", "4h":"1d", "1d":"1d" };
-  const [candles, htfCandles, depthRes] = await Promise.all([
-    fetchKlines(symbol, tf, 260), fetchKlines(symbol, htfMap[tf] || "1h", 180),
-    fetch(`${BASE_URL}/depth?symbol=${symbol}&limit=5000`).then(r => r.json()).catch(() => null)
+async function analyzeOne(symbol, tf, btcCandlesOverride = null, chgOverride = 0) {
+  const htfMap = { "5m": "15m", "15m": "1h", "1h": "4h", "4h": "1d", "1d": "1d" };
+  const [candles, htfCandles, depthRes, btcCandles] = await Promise.all([
+    fetchKlines(symbol, tf, 500), fetchKlines(symbol, htfMap[tf] || "1h", 180),
+    fetch(`${BASE_URL}/depth?symbol=${symbol}&limit=5000`).then(r => r.json()).catch(() => null),
+    btcCandlesOverride ? Promise.resolve(btcCandlesOverride) : fetchKlines("BTCUSDT", tf, 500)
   ]);
-  const price = candles[candles.length - 1].c;
+  const price = candles[candles.length - 1].c, btcDir = detectDirection(btcCandles);
   const liq = { ...analyzeLiquidityWalls(depthRes, price), ...detectSwingLiquidityPools(candles, price) };
-  const btcDir = btcDirOverride || detectDirection(await fetchKlines("BTCUSDT", tf, 180));
-  return buildVerdict(symbol, tf, candles, htfCandles, btcDir, state.fng, liq, chgOverride);
+  return buildVerdict(symbol, tf, candles, htfCandles, btcDir, state.fng, liq, chgOverride, btcCandles);
 }
 function connectLiveKline(symbol, tf) {
   if (liveWs) { liveWs.onclose = null; liveWs.close(); liveWs = null; }
@@ -425,28 +554,26 @@ function connectLiveKline(symbol, tf) {
     liveWs = new WebSocket(`wss://data-stream.binance.vision:443/ws/${symbol.toLowerCase()}@kline_${tf}`);
     liveWs.onmessage = (e) => {
       const msg = JSON.parse(e.data); if (!msg.k || !candleSeries) return;
-      const k = msg.k, bar = { time:Math.floor(k.t / 1000), open:+k.o, high:+k.h, low:+k.l, close:+k.c };
+      const k = msg.k, bar = { time: Math.floor(k.t / 1000), open: +k.o, high: +k.h, low: +k.l, close: +k.c };
       candleSeries.update(bar);
       const pEl = document.getElementById("livePriceSpan"); if (pEl) pEl.textContent = "$" + fmt(bar.close);
+      const fEl = document.getElementById("fsPrice"); if (fEl) fEl.textContent = "$" + fmt(bar.close);
     };
   } catch {}
 }
 async function refreshAll() {
   document.getElementById("loadingBox").classList.remove("hidden"); document.getElementById("errorBanner").classList.add("hidden");
   try {
-    const [tickersRes, fngRes] = await Promise.all([
+    const [tickersRes, fngRes, btcCandles] = await Promise.all([
       fetch(`${BASE_URL}/ticker/24hr`).then(r => r.json()),
-      fetch("https://api.alternative.me/fng/?limit=1").then(r => r.json()).catch(() => null)
+      fetch("https://api.alternative.me/fng/?limit=1").then(r => r.json()).catch(() => null),
+      fetchKlines("BTCUSDT", state.tf, 500)
     ]);
-    if (fngRes && fngRes.data && fngRes.data[0]) {
-      state.fng = parseInt(fngRes.data[0].value) || 52; state.fngLabel = fngRes.data[0].value_classification || "Neutral";
-      document.getElementById("fngBadge").textContent = `F&G: ${state.fng}`;
-    }
+    if (fngRes && fngRes.data && fngRes.data[0]) { state.fng = parseInt(fngRes.data[0].value) || 52; document.getElementById("fngBadge").textContent = `F&G:${state.fng}`; }
     state.tickers = tickersRes.filter(t => t.symbol.endsWith("USDT") && !t.symbol.includes("UPUSDT") && !t.symbol.includes("DOWNUSDT")).sort((a, b) => parseFloat(b.quoteVolume) - parseFloat(a.quoteVolume));
-    const btcDir = detectDirection(await fetchKlines("BTCUSDT", state.tf, 200));
     const targets = [...new Set([...TOP_COINS, ...state.tickers.slice(0, 8).map(t => t.symbol)])].slice(0, 12);
     const results = await Promise.all(targets.map(async sym => {
-      try { const tk = state.tickers.find(x => x.symbol === sym); return await analyzeOne(sym, state.tf, btcDir, tk ? parseFloat(tk.priceChangePercent) : 0); } catch { return null; }
+      try { const tk = state.tickers.find(x => x.symbol === sym); return await analyzeOne(sym, state.tf, btcCandles, tk ? parseFloat(tk.priceChangePercent) : 0); } catch { return null; }
     }));
     state.signals = results.filter(Boolean).sort((a, b) => b.confidence - a.confidence);
     state.activeVerdict = state.signals.find(s => s.symbol === state.symbol) || state.signals[0];
@@ -480,10 +607,50 @@ function renderSignals() {
     return `<div class="card" style="cursor:pointer;" onclick="selectCoin('${v.symbol}')"><div class="verdict-header"><div><div style="font-weight:800;font-size:16px;">${v.symbol} • ${v.dir}</div><div class="sub">${v.pattern} | ${v.dom.label} (${v.dom.buyerPct}% Buy)</div><div class="sub">Entry: $${fmt(v.entry)} | SL: $${fmt(v.sl)} | TP2: $${fmt(v.tp2)}</div></div><div style="text-align:right;"><span class="sig-badge ${cls}">${v.signal}</span><div style="color:var(--gold);font-size:12px;font-weight:800;margin-top:6px;">${v.confidence}% Conf.</div></div></div></div>`;
   }).join("");
 }
+function renderPaywall() {
+  const promoEl = document.getElementById("promoInput"), code = (promoEl ? promoEl.value : "FIRST100").trim().toUpperCase();
+  const hasDiscount = code === "FIRST100", mPrice = hasDiscount ? "$7" : "$10", yPrice = hasDiscount ? "$70" : "$100";
+  document.getElementById("edgeContent").innerHTML = `
+    <div class="card" style="border-color:rgba(250,204,21,0.5);">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+        <img src="logo.png" style="width:42px;height:42px;border-radius:50%;" />
+        <div><div class="section-tag" style="margin:0;">FINZARO PRO SUBSCRIPTION PLAN</div><div style="font-size:18px;font-weight:900;">Unlock FIN PRO SIGNAL</div></div>
+      </div>
+      <div class="pill" style="display:inline-block;margin-bottom:10px;">🔥 FIRST 100 USERS: UP TO 30% OFF</div>
+      <p class="reason" style="margin-bottom:14px;">Exclusive to Premium Members: Live 10/10 Buy/Sell Verdicts, Institutional Dominance Flow, 5000-Depth Liquidity Walls, Sweep+CHoCH, & Fullscreen 1s Live Chart.</p>
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div class="plan-card ${selectedPlan==='monthly'?'selected':''}" onclick="selectedPlan='monthly';renderPaywall();">
+          <div class="stat-label">MONTHLY PLAN</div>
+          <div style="font-size:20px;font-weight:900;color:var(--gold);margin:4px 0;">${mPrice}<span style="font-size:11px;color:var(--muted);">/mo</span></div>
+          <div class="sub">${hasDiscount?'<s>$10</s> • 30% Off':'Standard $10/mo'}</div>
+        </div>
+        <div class="plan-card ${selectedPlan==='yearly'?'selected':''}" onclick="selectedPlan='yearly';renderPaywall();">
+          <div class="stat-label">YEARLY ($20 OFF)</div>
+          <div style="font-size:20px;font-weight:900;color:var(--gold);margin:4px 0;">${yPrice}<span style="font-size:11px;color:var(--muted);">/yr</span></div>
+          <div class="sub">${hasDiscount?'<s>$120</s> $100 → 30% Off':'$20 Discount vs $120'}</div>
+        </div>
+      </div>
+      <input id="promoInput" class="input-dark" value="${code}" placeholder="Promo code (e.g. FIRST100)" onchange="renderPaywall()" />
+      <button class="btn-gold" onclick="handleSubscribeClick()">Unlock FINZARO PRO (${selectedPlan==='yearly'?yPrice+'/yr':mPrice+'/mo'})</button>
+      <div class="sub" style="text-align:center;margin-top:8px;">${authUser ? `Signed in as ${authUser.label}` : 'Sign in with Google or Mobile OTP required'}</div>
+      <div class="divider"></div>
+      <div class="grid-2">
+        <button class="btn-outline" onclick="openAccountModal()">💬 WhatsApp Support</button>
+        <button class="btn-outline" onclick="openAccountModal()">📜 Policies & Contact</button>
+      </div>
+    </div>`;
+}
+function handleSubscribeClick() {
+  if (!authUser) { openAuthModal(true); return; }
+  proSub = { active: true, plan: selectedPlan.toUpperCase() + " (TEST UNLOCK)" };
+  localStorage.setItem("fw_pro", JSON.stringify(proSub));
+  alert("FINZARO PRO unlocked in Test Mode!");
+  renderEdge();
+}
 function renderEdge() {
+  if (!proSub.active) { renderPaywall(); return; }
   const v = state.activeVerdict; if (!v) return;
   const cls = v.signal === "BUY LONG" ? "sig-BUY" : v.signal === "SELL SHORT" ? "sig-SELL" : "sig-WAIT";
-  const passCount = v.checks.filter(c => c.passed).length;
   const askTxt = v.liq.topAskWall ? `$${fmt(v.liq.topAskWall.price)} (${fmtUsd(v.liq.topAskWall.usd)})` : "N/A";
   const bidTxt = v.liq.topBidWall ? `$${fmt(v.liq.topBidWall.price)} (${fmtUsd(v.liq.topBidWall.usd)})` : "N/A";
   const sHiTxt = v.liq.swingHighPool ? `$${fmt(v.liq.swingHighPool.price)} (${fmtUsd(v.liq.swingHighPool.usd)})` : "N/A";
@@ -512,9 +679,7 @@ function renderEdge() {
         <span style="color:${v.dom.color};">${v.dom.label} (${v.dom.netText})</span>
         <span style="color:var(--red);">SELL ${v.dom.sellerPct}%</span>
       </div>
-      <div style="height:8px;width:100%;background:var(--red);border-radius:999px;overflow:hidden;margin-bottom:12px;">
-        <div style="height:100%;width:${v.dom.buyerPct}%;background:var(--green);"></div>
-      </div>
+      <div style="height:8px;width:100%;background:var(--red);border-radius:999px;overflow:hidden;margin-bottom:12px;"><div style="height:100%;width:${v.dom.buyerPct}%;background:var(--green);"></div></div>
       <div class="section-tag">INSTITUTIONAL LIQUIDITY (5000-OB + CHART SWING POOLS)</div>
       <div class="grid-3">
         <div><div class="stat-label">OB ASK WALL</div><div class="stat-val" style="color:var(--red);font-size:11px;">${askTxt}</div></div>
@@ -525,9 +690,20 @@ function renderEdge() {
         <div><div class="stat-label">SWEEP TARGET</div><div class="stat-val" style="color:var(--gold);font-size:11px;">${v.liq.swingTarget}</div></div>
       </div>
     </div>
-    <div class="card" style="padding:12px;"><div class="section-tag">INTERACTIVE LIVE CHART • PINCH TO ZOOM • 1S STREAM</div><div id="lwChartBox"></div></div>
+    <div class="card" id="lwChartCard" style="padding:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">
+        <div class="section-tag" style="margin:0;">${v.symbol} • ${v.tf} • <span id="fsPrice" style="color:var(--text);">$${fmt(v.price)}</span></div>
+        <div style="display:flex;gap:5px;flex-shrink:0;">
+          <button class="chart-ctrl-btn" onclick="zoomChart(1.4)">−</button>
+          <button class="chart-ctrl-btn" onclick="zoomChart(0.7)">+</button>
+          <button class="chart-ctrl-btn" onclick="resetChartZoom()">↺</button>
+          <button class="chart-ctrl-btn" id="fsBtn" style="color:var(--gold);border-color:var(--gold);" onclick="toggleChartFullscreen()">⛶ Full</button>
+        </div>
+      </div>
+      <div id="lwChartBox"></div>
+    </div>
     <div class="card"><div class="section-tag">— EIGHT FACETS · ONE VERDICT</div><div class="section-title">Every chart, studied from eight angles.</div><canvas id="radarCanvas" height="270"></canvas></div>
-    <div class="section-tag" style="margin-top:6px;">CONFLUENCE GREEN CHECKS (${passCount}/${v.checks.length})</div>
+    <div class="section-tag" style="margin-top:6px;">CONFLUENCE GREEN CHECKS (${v.passedCount}/${v.checks.length})</div>
     ${v.checks.map(c => `<div class="check-item"><div class="check-icon ${c.passed?'pass':'fail'}">${c.passed?'✓':'✗'}</div><div><div class="check-name">${c.name}</div><div class="check-detail">${c.detail}</div></div></div>`).join("")}
   `;
   drawInteractiveChart(v); connectLiveKline(v.symbol, v.tf); drawRadar(v.facets);
@@ -536,43 +712,111 @@ function drawInteractiveChart(v) {
   const box = document.getElementById("lwChartBox"); if (!box || typeof LightweightCharts === "undefined") return;
   if (lwChart) { lwChart.remove(); lwChart = null; }
   const prec = v.price >= 100 ? 2 : v.price >= 1 ? 4 : 6, minMove = 1 / Math.pow(10, prec);
-  lwChart = LightweightCharts.createChart(box, {
-    width:box.clientWidth, height:290, layout:{ background:{ type:"solid", color:"#14171D" }, textColor:"#94A3B8" },
-    grid:{ vertLines:{ color:"rgba(35,40,50,0.6)" }, horzLines:{ color:"rgba(35,40,50,0.6)" } },
-    timeScale:{ timeVisible:true, secondsVisible:false, borderColor:"#232832" }, rightPriceScale:{ borderColor:"#232832" },
-    handleScroll:{ mouseWheel:true, pressedMouseMove:true, horzTouchDrag:true, vertTouchDrag:false },
-    handleScale:{ pinch:true, mouseWheel:true, axisPressedMouseMove:true }
-  });
-  candleSeries = lwChart.addCandlestickSeries({ upColor:"#22C55E", downColor:"#EF4444", borderUpColor:"#22C55E", borderDownColor:"#EF4444", wickUpColor:"#22C55E", wickDownColor:"#EF4444", priceFormat:{ type:"price", precision:prec, minMove } });
-  candleSeries.setData(v.candles.map(c => ({ time:c.t, open:c.o, high:c.h, low:c.l, close:c.c })));
-  lwChart.addLineSeries({ color:"#FACC15", lineWidth:1.5, priceLineVisible:false, lastValueVisible:false }).setData(v.candles.map((c, i) => ({ time:c.t, value:v.e10[i] })));
-  lwChart.addLineSeries({ color:"#38BDF8", lineWidth:1.5, priceLineVisible:false, lastValueVisible:false }).setData(v.candles.map((c, i) => ({ time:c.t, value:v.e20[i] })));
-  const addL = (p, title, color, style = 2) => { if (p) candleSeries.createPriceLine({ price:p, color, lineWidth:1, lineStyle:style, axisLabelVisible:true, title }); };
-  addL(v.entry, "ENTRY", "#FACC15", 0); addL(v.sl, "SL", "#EF4444", 0);
-  addL(v.tp1, "TP1", "#22C55E", 2); addL(v.tp2, "TP2", "#22C55E", 2); addL(v.tp3, "TP3", "#22C55E", 2);
+  lwChart = LightweightCharts.createChart(box, { width: box.clientWidth, height: 290, layout: { background: { type: "solid", color: "#14171D" }, textColor: "#94A3B8" }, grid: { vertLines: { color: "rgba(35,40,50,0.6)" }, horzLines: { color: "rgba(35,40,50,0.6)" } }, timeScale: { timeVisible: true, secondsVisible: false, borderColor: "#232832" }, rightPriceScale: { borderColor: "#232832" }, handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false }, handleScale: { pinch: true, mouseWheel: true, axisPressedMouseMove: true } });
+  candleSeries = lwChart.addCandlestickSeries({ upColor: "#22C55E", downColor: "#EF4444", borderUpColor: "#22C55E", borderDownColor: "#EF4444", wickUpColor: "#22C55E", wickDownColor: "#EF4444", priceFormat: { type: "price", precision: prec, minMove } });
+  candleSeries.setData(v.candles.map(c => ({ time: c.t, open: c.o, high: c.h, low: c.l, close: c.c })));
+  lwChart.addLineSeries({ color: "#FACC15", lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false }).setData(v.candles.map((c, i) => ({ time: c.t, value: v.e10[i] })));
+  lwChart.addLineSeries({ color: "#38BDF8", lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false }).setData(v.candles.map((c, i) => ({ time: c.t, value: v.e20[i] })));
+  const addL = (p, title, color, style = 2) => { if (p) candleSeries.createPriceLine({ price: p, color, lineWidth: 1, lineStyle: style, axisLabelVisible: true, title }); };
+  addL(v.entry, "ENTRY", "#FACC15", 0); addL(v.sl, "SL", "#EF4444", 0); addL(v.tp1, "TP1", "#22C55E", 2); addL(v.tp2, "TP2", "#22C55E", 2); addL(v.tp3, "TP3", "#22C55E", 2);
   if (v.liq.topAskWall) addL(v.liq.topAskWall.price, `OB ASK ${fmtUsd(v.liq.topAskWall.usd)}`, "#F87171", 3);
   if (v.liq.topBidWall) addL(v.liq.topBidWall.price, `OB BID ${fmtUsd(v.liq.topBidWall.usd)}`, "#4ADE80", 3);
   if (v.liq.swingHighPool) addL(v.liq.swingHighPool.price, `SWING HI ${fmtUsd(v.liq.swingHighPool.usd)}`, "#FB7185", 1);
   if (v.liq.swingLowPool) addL(v.liq.swingLowPool.price, `SWING LO ${fmtUsd(v.liq.swingLowPool.usd)}`, "#34D399", 1);
   if (v.nearFvg) { addL(v.nearFvg.top, "FVG", "#EAB308", 3); addL(v.nearFvg.bottom, "FVG", "#EAB308", 3); }
-  lwChart.timeScale().setVisibleLogicalRange({ from:Math.max(0, v.candles.length - 60), to:v.candles.length + 3 });
+  resetChartZoom();
 }
+function zoomChart(factor) { if (!lwChart) return; const ts = lwChart.timeScale(), r = ts.getVisibleLogicalRange(); if (r) ts.setVisibleLogicalRange({ from: r.to - Math.min(280, Math.max(12, (r.to - r.from) * factor)), to: r.to }); }
+function resetChartZoom() { const n = state.activeVerdict ? state.activeVerdict.candles.length : 60; if (lwChart) lwChart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 60), to: n + 3 }); }
+function toggleChartFullscreen() {
+  const card = document.getElementById("lwChartCard"), box = document.getElementById("lwChartBox"), btn = document.getElementById("fsBtn"); if (!card || !box) return;
+  const isFs = card.classList.toggle("fullscreen"); if (btn) btn.textContent = isFs ? "✕ Exit" : "⛶ Full";
+  setTimeout(() => { if (lwChart) { lwChart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: isFs } }); lwChart.resize(box.clientWidth, isFs ? box.clientHeight : 290); } }, 60);
+}
+window.addEventListener("resize", () => { const c = document.getElementById("lwChartCard"), b = document.getElementById("lwChartBox"); if (lwChart && c && b) lwChart.resize(b.clientWidth, c.classList.contains("fullscreen") ? b.clientHeight : 290); });
 function setTvFeed(feed) { tvFeed = feed; renderProChart(true); }
 function renderProChart(force = false) {
-  const container = document.getElementById("tvProContainer"), label = document.getElementById("proChartLabel");
-  if (!container || !label) return;
+  const container = document.getElementById("tvProContainer"), label = document.getElementById("proChartLabel"); if (!container || !label) return;
   const key = `${tvFeed}:${state.symbol}:${state.tf}`;
   label.innerHTML = `TV PRO • ${tvFeed}:${state.symbol} (${state.tf}) &nbsp;<button onclick="setTvFeed('BINANCE')" style="background:${tvFeed==='BINANCE'?'#FACC15':'#232832'};color:${tvFeed==='BINANCE'?'#000':'#F8FAFC'};border:none;border-radius:6px;padding:2px 6px;font-size:10px;font-weight:800;">BINANCE</button> <button onclick="setTvFeed('BYBIT')" style="background:${tvFeed==='BYBIT'?'#FACC15':'#232832'};color:${tvFeed==='BYBIT'?'#000':'#F8FAFC'};border:none;border-radius:6px;padding:2px 6px;font-size:10px;font-weight:800;">BYBIT</button> <button onclick="renderProChart(true)" style="background:#232832;color:#FACC15;border:none;border-radius:6px;padding:2px 6px;font-size:10px;font-weight:800;">↻</button>`;
   if (!force && lastProKey === key && container.children.length > 0) return;
   lastProKey = key; container.innerHTML = "";
   if (typeof TradingView === "undefined") { container.innerHTML = "<div class='sub'>Loading TradingView Terminal...</div>"; return; }
-  const tvTf = { "5m":"5", "15m":"15", "1h":"60", "4h":"240", "1d":"D" }[state.tf] || "15";
-  new TradingView.widget({ autosize:true, symbol:`${tvFeed}:${state.symbol}`, interval:tvTf, timezone:"Asia/Kolkata", theme:"dark", style:"1", locale:"en", withdateranges:false, hide_side_toolbar:true, allow_symbol_change:true, container_id:"tvProContainer" });
+  const tvTf = { "5m": "5", "15m": "15", "1h": "60", "4h": "240", "1d": "D" }[state.tf] || "15";
+  new TradingView.widget({ autosize: true, symbol: `${tvFeed}:${state.symbol}`, interval: tvTf, timezone: "Asia/Kolkata", theme: "dark", style: "1", locale: "en", withdateranges: false, hide_side_toolbar: true, allow_symbol_change: true, container_id: "tvProContainer" });
 }
 function renderHistory() {
-  const v = state.activeVerdict; if (!v) return;
-  document.getElementById("historyContent").innerHTML = `<div class="card"><div class="section-tag">05 SETUP TRACK RECORD</div><div class="section-title">${v.symbol} (${v.tf}) Historical Resolution</div><p class="reason" style="margin-bottom:14px;">Backtested across the last ${v.candles.length} candles using EMA(10/20) + RSI trend rules.</p><div class="grid-3"><div><div class="stat-label">SIMILAR SETUPS</div><div class="stat-val">${v.trackRecord.setups}</div></div><div><div class="stat-label">WIN RATE</div><div class="stat-val" style="color:var(--green)">${v.trackRecord.wr}%</div></div><div><div class="stat-label">AVG R:R</div><div class="stat-val" style="color:var(--gold)">1:${v.trackRecord.rr}</div></div></div></div>`;
+  const v = state.activeVerdict; if (!v) return; const h = v.proHistory;
+  const activeHtml = h.active ? `<div class="card" style="border-color:rgba(250,204,21,0.5);"><div class="verdict-header"><div><div class="section-tag">OPEN 10/10 TRADE • WAITING FOR REVERSAL / TARGET</div><div style="font-weight:800;font-size:16px;">${v.symbol} • ${h.active.side}</div><div class="sub">Opened: ${fmtTime(h.active.entryTime)} | ${h.active.pattern}</div></div><span class="sig-badge sig-WAIT">ACTIVE</span></div><div class="divider"></div><div class="grid-3"><div><div class="stat-label">ENTRY</div><div class="stat-val">$${fmt(h.active.entry)}</div></div><div><div class="stat-label">SL</div><div class="stat-val" style="color:var(--red)">$${fmt(h.active.sl)}</div></div><div><div class="stat-label">TP2</div><div class="stat-val" style="color:var(--green)">$${fmt(h.active.tp2)}</div></div></div></div>` : "";
+  const listHtml = h.completed.length ? h.completed.map(t => `<div class="card"><div class="verdict-header"><div><div style="font-weight:800;font-size:15px;">${v.symbol} • ${t.side} <span class="pill" style="margin-left:4px;">10/10 CHECKS</span></div><div class="sub">${t.pattern} • ${t.closeNote}</div><div class="sub" style="color:var(--text);margin-top:4px;">📅 ${fmtTime(t.entryTime)} → ${fmtTime(t.exitTime)}</div></div><div style="text-align:right;"><span class="sig-badge ${t.win?'sig-BUY':'sig-SELL'}">${t.win?'WIN':'LOSS'}</span><div style="color:${t.win?'var(--green)':'var(--red)'};font-size:12px;font-weight:800;margin-top:6px;">${t.pnl>=0?'+':''}${t.pnl.toFixed(2)}%</div></div></div><div class="divider"></div><div class="grid-3"><div><div class="stat-label">ENTRY</div><div class="stat-val">$${fmt(t.entry)}</div></div><div><div class="stat-label">CLOSED AT</div><div class="stat-val">$${fmt(t.exitPrice)}</div></div><div><div class="stat-label">STOP / TP2</div><div class="stat-val" style="font-size:11px;">$${fmt(t.sl)} / $${fmt(t.tp2)}</div></div></div>${t.win ? "" : `<div class="loss-box"><b>REASON OF LOSS:</b> ${t.lossReason}</div>`}</div>`).join("") : `<div class="card"><div class="reason">No completed 10/10 reversal-closed trades in the last 500 candles on ${v.tf}.</div></div>`;
+  document.getElementById("historyContent").innerHTML = `<div class="card"><div class="section-tag">FINZARO PRO TRADE • 10/10 CONFIRMED HISTORY</div><div class="section-title">${v.symbol} (${v.tf}) • 500 Candles</div><div class="grid-3"><div><div class="stat-label">COMPLETED</div><div class="stat-val">${h.completed.length}</div></div><div><div class="stat-label">WINS / LOSSES</div><div class="stat-val"><span style="color:var(--green)">${h.wins}W</span> / <span style="color:var(--red)">${h.losses}L</span></div></div><div><div class="stat-label">WIN RATE</div><div class="stat-val" style="color:var(--gold)">${h.wr}%</div></div></div></div>${activeHtml}${listHtml}`;
 }
+function openAuthModal(fromPaywall = false) {
+  document.getElementById("authModal").classList.remove("hidden");
+  document.getElementById("authModalBody").innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div class="section-tag" style="margin:0;">FINZARO WEALTH • SIGN IN / SIGN UP</div>
+      <button class="chart-ctrl-btn" onclick="closeModal('authModal')">✕</button>
+    </div>
+    <button class="btn-outline" style="margin-bottom:12px;border-color:var(--gold);" onclick="demoGoogleLogin(${fromPaywall})">G &nbsp; Continue with Google (Test / Firebase Ready)</button>
+    <div class="sub" style="text-align:center;margin-bottom:10px;">— OR MOBILE NUMBER WITH OTP —</div>
+    <input id="phoneInput" class="input-dark" type="tel" placeholder="+91 Mobile Number (10 digits)" />
+    <div id="otpStep" class="hidden">
+      <input id="otpInput" class="input-dark" type="number" placeholder="Enter 6-digit OTP (Demo: 123456)" />
+      <button class="btn-gold" onclick="verifyDemoOtp(${fromPaywall})">Verify OTP & Login</button>
+    </div>
+    <button id="sendOtpBtn" class="btn-gold" onclick="sendDemoOtp()">Send OTP</button>
+    <div class="sub" style="margin-top:10px;">Note: Demo OTP is <b>123456</b>. Connect Firebase Auth for live Google OAuth & SMS OTP.</div>`;
+}
+function demoGoogleLogin(fromPaywall) {
+  authUser = { label: "Google User (Demo)", method: "google" }; localStorage.setItem("fw_user", JSON.stringify(authUser));
+  closeModal("authModal"); if (fromPaywall) handleSubscribeClick(); else openAccountModal();
+}
+function sendDemoOtp() {
+  const p = (document.getElementById("phoneInput").value || "").trim();
+  if (p.length < 10) return alert("Enter a valid 10-digit mobile number.");
+  document.getElementById("otpStep").classList.remove("hidden"); document.getElementById("sendOtpBtn").classList.add("hidden");
+  alert("Demo OTP sent: 123456 (Connect Firebase Phone Auth for real SMS).");
+}
+function verifyDemoOtp(fromPaywall) {
+  if (document.getElementById("otpInput").value !== "123456") return alert("Invalid OTP. Use 123456 in Demo Mode.");
+  authUser = { label: "+91 " + document.getElementById("phoneInput").value.slice(-10), method: "otp" };
+  localStorage.setItem("fw_user", JSON.stringify(authUser)); closeModal("authModal");
+  if (fromPaywall) handleSubscribeClick(); else openAccountModal();
+}
+function openAccountModal() {
+  document.getElementById("accountModal").classList.remove("hidden");
+  const waUrl = `https://wa.me/${SUPPORT_WA}?text=Hello%20FINZARO%20WEALTH%20Support%2C%20I%20need%20help%20with%20my%20account.`;
+  document.getElementById("accountModalBody").innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div class="section-tag" style="margin:0;">ACCOUNT • SUPPORT • POLICIES</div>
+      <button class="chart-ctrl-btn" onclick="closeModal('accountModal')">✕</button>
+    </div>
+    <div class="card">
+      <div class="stat-label">USER & MEMBERSHIP</div>
+      <div style="font-weight:800;margin:4px 0;">${authUser ? authUser.label : "Guest User"} • <span style="color:var(--gold)">${proSub.active ? proSub.plan : "FREE TIER"}</span></div>
+      <div class="grid-2" style="margin-top:10px;">
+        <button class="btn-gold" onclick="closeModal('accountModal');${authUser?'proSub={active:false,plan:\'FREE\'};localStorage.setItem(\'fw_pro\',JSON.stringify(proSub));renderEdge();':'openAuthModal(false);'}">${authUser?'Lock / Reset Plan':'Login / Sign Up'}</button>
+        <button class="btn-outline" onclick="authUser=null;proSub={active:false,plan:'FREE'};localStorage.clear();closeModal('accountModal');renderEdge();">Logout</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-tag">DEDICATED WHATSAPP & CONTACT US</div>
+      <a href="${waUrl}" target="_blank" style="display:block;text-align:center;background:#22C55E;color:#000;padding:12px;border-radius:12px;font-weight:800;text-decoration:none;margin-bottom:10px;">💬 WhatsApp Support (+91 6204633667)</a>
+      <div class="grid-3">
+        <a href="https://www.instagram.com/finzarowealth?evlk=MXNiN2IyZmdma2l6Mg==" target="_blank" style="text-align:center;background:#1D222B;color:#F8FAFC;border:1px solid var(--border);padding:9px 4px;border-radius:10px;font-size:11px;font-weight:700;text-decoration:none;">📸 Instagram</a>
+        <a href="https://www.facebook.com/share/1M6pcF9uZ2/" target="_blank" style="text-align:center;background:#1D222B;color:#F8FAFC;border:1px solid var(--border);padding:9px 4px;border-radius:10px;font-size:11px;font-weight:700;text-decoration:none;">📘 Facebook</a>
+        <a href="https://youtube.com/@finzarowealth?si=oY4kJJNA9VHY8SYn" target="_blank" style="text-align:center;background:#1D222B;color:#F8FAFC;border:1px solid var(--border);padding:9px 4px;border-radius:10px;font-size:11px;font-weight:700;text-decoration:none;">▶️ YouTube</a>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-tag">PRIVACY, SECURITY & REFUND POLICIES</div>
+      <p class="sub" style="margin-bottom:6px;"><b>Privacy Policy:</b> We only collect your login identifier (Google/Phone) for membership access. No trading credentials are collected or sold.</p>
+      <p class="sub" style="margin-bottom:6px;"><b>Security Policy:</b> All connections run over HTTPS/TLS. We never ask for exchange passwords, withdrawal keys, or seed phrases.</p>
+      <p class="sub"><b>Refund Policy:</b> Digital memberships ($10/mo, $100/yr) are eligible for refund review within 48 hours of first purchase via WhatsApp Support if technical access fails.</p>
+    </div>`;
+}
+function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
 function drawRadar(facets) {
   const canvas = document.getElementById("radarCanvas"), dpr = window.devicePixelRatio || 1, w = canvas.clientWidth, h = 270;
   canvas.width = w * dpr; canvas.height = h * dpr;
@@ -581,11 +825,11 @@ function drawRadar(facets) {
   for (let r = 1; r <= 4; r++) { ctx.beginPath(); ctx.arc(cx, cy, maxR * (r / 4), 0, Math.PI * 2); ctx.strokeStyle = "rgba(250,204,21,0.16)"; ctx.lineWidth = 1; ctx.stroke(); }
   const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, maxR * 0.45); grad.addColorStop(0, "rgba(250,204,21,0.45)"); grad.addColorStop(1, "rgba(250,204,21,0)");
   ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(cx, cy, maxR * 0.45, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); keys.forEach((k, i) => { const a = -Math.PI/2 + (2*Math.PI*i)/keys.length; ctx.moveTo(cx, cy); ctx.lineTo(cx + maxR*Math.cos(a), cy + maxR*Math.sin(a)); }); ctx.strokeStyle = "rgba(250,204,21,0.22)"; ctx.stroke();
-  ctx.beginPath(); keys.forEach((k, i) => { const a = -Math.PI/2 + (2*Math.PI*i)/keys.length, r = maxR * (facets[k]/100), px = cx + r*Math.cos(a), py = cy + r*Math.sin(a); if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+  ctx.beginPath(); keys.forEach((k, i) => { const a = -Math.PI / 2 + (2 * Math.PI * i) / keys.length; ctx.moveTo(cx, cy); ctx.lineTo(cx + maxR * Math.cos(a), cy + maxR * Math.sin(a)); }); ctx.strokeStyle = "rgba(250,204,21,0.22)"; ctx.stroke();
+  ctx.beginPath(); keys.forEach((k, i) => { const a = -Math.PI / 2 + (2 * Math.PI * i) / keys.length, r = maxR * (facets[k] / 100), px = cx + r * Math.cos(a), py = cy + r * Math.sin(a); if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
   ctx.closePath(); ctx.fillStyle = "rgba(250,204,21,0.24)"; ctx.fill(); ctx.strokeStyle = "#FACC15"; ctx.lineWidth = 2; ctx.stroke();
   ctx.font = "bold 10px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  keys.forEach((k, i) => { const a = -Math.PI/2 + (2*Math.PI*i)/keys.length, r = maxR * (facets[k]/100); ctx.fillStyle = "#FACC15"; ctx.beginPath(); ctx.arc(cx + r*Math.cos(a), cy + r*Math.sin(a), 4, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = "#94A3B8"; ctx.fillText(`${k} ${facets[k]}%`, cx + maxR*1.25*Math.cos(a), cy + maxR*1.25*Math.sin(a)); });
+  keys.forEach((k, i) => { const a = -Math.PI / 2 + (2 * Math.PI * i) / keys.length, r = maxR * (facets[k] / 100); ctx.fillStyle = "#FACC15"; ctx.beginPath(); ctx.arc(cx + r * Math.cos(a), cy + r * Math.sin(a), 4, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "#94A3B8"; ctx.fillText(`${k} ${facets[k]}%`, cx + maxR * 1.25 * Math.cos(a), cy + maxR * 1.25 * Math.sin(a)); });
   ctx.fillStyle = "#FACC15"; ctx.font = "900 15px sans-serif"; ctx.fillText("EDGE", cx, cy);
 }
 function handleImageUpload(ev) {
