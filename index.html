@@ -791,10 +791,20 @@ function drawInteractiveChart(v) {
   lwChart.timeScale().setVisibleLogicalRange({ from: Math.max(0, v.candles.length - 60), to: v.candles.length + 3 });
 }
 
-function renderProChart() {
+let lastProKey = "", tvFeed = "BINANCE";
+function setTvFeed(feed) { tvFeed = feed; renderProChart(true); }
+
+function renderProChart(force = false) {
   const container = document.getElementById("tvProContainer");
-  if (!container) return;
-  document.getElementById("proChartLabel").textContent = `TRADINGVIEW PRO • BINANCE:${state.symbol} (${state.tf})`;
+  const label = document.getElementById("proChartLabel");
+  if (!container || !label) return;
+  const key = `${tvFeed}:${state.symbol}:${state.tf}`;
+  label.innerHTML = `TV PRO • ${tvFeed}:${state.symbol} (${state.tf}) &nbsp;
+    <button onclick="setTvFeed('BINANCE')" style="background:${tvFeed==='BINANCE'?'#FACC15':'#232832'};color:${tvFeed==='BINANCE'?'#000':'#F8FAFC'};border:none;border-radius:6px;padding:2px 6px;font-size:10px;font-weight:800;">BINANCE</button>
+    <button onclick="setTvFeed('BYBIT')" style="background:${tvFeed==='BYBIT'?'#FACC15':'#232832'};color:${tvFeed==='BYBIT'?'#000':'#F8FAFC'};border:none;border-radius:6px;padding:2px 6px;font-size:10px;font-weight:800;">BYBIT</button>
+    <button onclick="renderProChart(true)" style="background:#232832;color:#FACC15;border:none;border-radius:6px;padding:2px 6px;font-size:10px;font-weight:800;">↻</button>`;
+  if (!force && lastProKey === key && container.children.length > 0) return;
+  lastProKey = key;
   container.innerHTML = "";
   if (typeof TradingView === "undefined") {
     container.innerHTML = "<div class='sub'>Loading TradingView Terminal...</div>";
@@ -802,10 +812,9 @@ function renderProChart() {
   }
   const tvTf = { "5m": "5", "15m": "15", "1h": "60", "4h": "240", "1d": "D" }[state.tf] || "15";
   new TradingView.widget({
-    autosize: true, symbol: `BINANCE:${state.symbol}`, interval: tvTf,
+    autosize: true, symbol: `${tvFeed}:${state.symbol}`, interval: tvTf,
     timezone: "Asia/Kolkata", theme: "dark", style: "1", locale: "en",
-    withdateranges: true, hide_side_toolbar: false, allow_symbol_change: true,
-    studies: ["RSI@tv-basicstudies", "MACD@tv-basicstudies"],
+    withdateranges: false, hide_side_toolbar: true, allow_symbol_change: true,
     container_id: "tvProContainer"
   });
 }
