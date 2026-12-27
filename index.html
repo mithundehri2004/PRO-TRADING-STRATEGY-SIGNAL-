@@ -553,17 +553,28 @@ function buildVerdict(symbol, tf, candles, htfCandles, btcDir, fng, liq, chg24h,
   const reasoning = signal === "WAIT" ? `Market is ${dir} on ${tf} (HTF: ${htfDir}). ${dom.label} (${dom.netText}). Waiting for: ${missing || "confluence"}.` : `${signal} confirmed via ${triggerText}. ${dom.label} (${dom.netText}).`;
   return { symbol, tf, price, chg24h, dir, signal, confidence, passedCount, pattern, structConf, entry, sl, tp1, tp2, tp3, posSize: 10 / riskDist, liq, dom, checks, facets, reasoning, nearFvg, nearOb, candles, e10, e20, proHistory: buildProTradeHistory(symbol, candles, htfCandles, btcCandles) };
       }
-  async function fetchKlines(symbol, interval, limit = 500) {
-  const res = await fetch(`${BASE_URL}/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = await res.json();
+  const BINANCE_MIRRORS = ["https://data-api.binance.vision/api/v3", "https://api1.binance.com/api/v3", "https://api3.binance.com/api/v3"];
+async function fetchBinance(path) {
+  let lastErr;
+  for (const base of BINANCE_MIRRORS) {
+    try {
+      const res = await fetch(`${base}${path}`);
+      if (res.ok) return await res.json();
+      lastErr = new Error(`HTTP ${res.status}`);
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error("Network unavailable");
+}
+async function fetchKlines(symbol, interval, limit = 500) {
+  const data = await fetchBinance(`/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`);
   return data.map(r => ({ t: Math.floor(r[0] / 1000), o: +r[1], h: +r[2], l: +r[3], c: +r[4], v: +r[5], tb: +r[9] }));
 }
-async function analyzeOne(symbol, tf, btcCandlesOverride = null, chgOverride = 0) {
+async function analyzeOne(symbol, tf, btcCandlesOverride = null, chgOverride = 0, needDepth = true) {
   const htfMap = { "5m": "15m", "15m": "1h", "1h": "4h", "4h": "1d", "1d": "1d" };
   const [candles, htfCandles, depthRes, btcCandles] = await Promise.all([
-    fetchKlines(symbol, tf, 500), fetchKlines(symbol, htfMap[tf] || "1h", 180),
-    fetch(`${BASE_URL}/depth?symbol=${symbol}&limit=5000`).then(r => r.json()).catch(() => null),
+    fetchKlines(symbol, tf, 500),
+    fetchKlines(symbol, htfMap[tf] || "1h", 180),
+    needDepth ? fetchBinance(`/depth?symbol=${symbol}&limit=1000`).catch(() => null) : Promise.resolve(null),
     btcCandlesOverride ? Promise.resolve(btcCandlesOverride) : fetchKlines("BTCUSDT", tf, 500)
   ]);
   const price = candles[candles.length - 1].c, btcDir = detectDirection(btcCandles);
@@ -584,18 +595,19 @@ function connectLiveKline(symbol, tf) {
   } catch {}
 }
 async function refreshAll() {
+  if (!proSub.active) renderPaywall();
   document.getElementById("loadingBox").classList.remove("hidden"); document.getElementById("errorBanner").classList.add("hidden");
   try {
     const [tickersRes, fngRes, btcCandles] = await Promise.all([
-      fetch(`${BASE_URL}/ticker/24hr`).then(r => r.json()),
+      fetchBinance("/ticker/24hr").catch(() => []),
       fetch("https://api.alternative.me/fng/?limit=1").then(r => r.json()).catch(() => null),
       fetchKlines("BTCUSDT", state.tf, 500)
     ]);
     if (fngRes && fngRes.data && fngRes.data[0]) { state.fng = parseInt(fngRes.data[0].value) || 52; document.getElementById("fngBadge").textContent = `F&G:${state.fng}`; }
     state.tickers = tickersRes.filter(t => t.symbol.endsWith("USDT") && !t.symbol.includes("UPUSDT") && !t.symbol.includes("DOWNUSDT")).sort((a, b) => parseFloat(b.quoteVolume) - parseFloat(a.quoteVolume));
-    const targets = [...new Set([...TOP_COINS, ...state.tickers.slice(0, 8).map(t => t.symbol)])].slice(0, 12);
+    const targets = [...new Set([state.symbol, ...TOP_COINS, ...state.tickers.slice(0, 6).map(t => t.symbol)])].slice(0, 12);
     const results = await Promise.all(targets.map(async sym => {
-      try { const tk = state.tickers.find(x => x.symbol === sym); return await analyzeOne(sym, state.tf, btcCandles, tk ? parseFloat(tk.priceChangePercent) : 0); } catch { return null; }
+      try { const tk = state.tickers.find(x => x.symbol === sym); return await analyzeOne(sym, state.tf, btcCandles, tk ? parseFloat(tk.priceChangePercent) : 0, sym === state.symbol); } catch { return null; }
     }));
     state.signals = results.filter(Boolean).sort((a, b) => b.confidence - a.confidence);
     state.activeVerdict = state.signals.find(s => s.symbol === state.symbol) || state.signals[0];
