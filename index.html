@@ -19,33 +19,15 @@
       --text: #F8FAFC; --muted: #94A3B8;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    body {
-      background: var(--bg); color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      padding-bottom: 84px; overflow-x: hidden;
-    }
-    .topbar {
-      position: sticky; top: 0; z-index: 20;
-      background: rgba(11, 13, 16, 0.94); backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border); padding: 10px 12px;
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-    }
+    body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding-bottom: 84px; overflow-x: hidden; }
+    .topbar { position: sticky; top: 0; z-index: 20; background: rgba(11, 13, 16, 0.94); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
     .brand { display: flex; align-items: center; gap: 7px; min-width: 0; }
     .brand h1 { font-size: 14px; font-weight: 800; letter-spacing: -0.2px; line-height: 1.1; }
-    .pill {
-      background: var(--gold-dim); color: var(--gold); border: 1px solid rgba(250, 204, 21, 0.35);
-      font-size: 9px; font-weight: 800; padding: 3px 7px; border-radius: 999px; white-space: nowrap;
-    }
-    .icon-btn {
-      background: var(--card); color: var(--gold); border: 1px solid var(--border);
-      border-radius: 10px; padding: 6px 9px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
-    }
+    .pill { background: var(--gold-dim); color: var(--gold); border: 1px solid rgba(250, 204, 21, 0.35); font-size: 9px; font-weight: 800; padding: 3px 7px; border-radius: 999px; white-space: nowrap; }
+    .icon-btn { background: var(--card); color: var(--gold); border: 1px solid var(--border); border-radius: 10px; padding: 6px 9px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
     .container { padding: 14px 16px; max-width: 560px; margin: 0 auto; }
     .tf-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; }
-    .tf-btn {
-      background: var(--card); color: var(--muted); border: 1px solid var(--border);
-      border-radius: 10px; padding: 7px 14px; font-size: 12px; font-weight: 700; cursor: pointer; flex-shrink: 0;
-    }
+    .tf-btn { background: var(--card); color: var(--muted); border: 1px solid var(--border); border-radius: 10px; padding: 7px 14px; font-size: 12px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
     .tf-btn.active { background: var(--gold); color: #000; border-color: var(--gold); }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
     .verdict-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
@@ -111,7 +93,7 @@
   </header>
   <main class="container">
     <div id="errorBanner" class="error-box hidden"></div>
-    <div id="loadingBox" class="card" style="text-align:center;color:var(--gold);font-weight:700;">Scanning Whale Prints, OI, Hedge Ratio & 4H→5M Playbook...</div>
+    <div id="loadingBox" class="card" style="text-align:center;color:var(--gold);font-weight:700;">Scanning Coinbase Prem, Iceberg/TWAP, Whales & 4H→5M...</div>
     <section id="tab-markets" class="hidden">
       <input type="text" id="marketSearch" class="input-dark" placeholder="Search crypto pairs (BTC, ETH, SOL, SUI...)" oninput="renderMarkets()" />
       <div class="section-tag">ALL BLOCKCHAIN PAIRS (BINANCE LIVE)</div>
@@ -159,8 +141,7 @@ const TOP_COINS = ["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT","XRPUSDT","ADAUSDT","
 const SUPPORT_WA = "916204633667";
 let state = { tf: "15m", symbol: "BTCUSDT", fng: 52, tickers: [], signals: [], activeVerdict: null };
 let lwChart = null, candleSeries = null, liveWs = null, lastProKey = "", tvFeed = "BINANCE", selectedPlan = "yearly", activeMtfTab = "15m";
-let prevWalls = {};
-let spreadOffset = parseFloat(localStorage.getItem("fw_spread") || "0") || 0;
+let prevWalls = {}, spreadOffset = parseFloat(localStorage.getItem("fw_spread") || "0") || 0;
 let authUser = JSON.parse(localStorage.getItem("fw_user") || "null");
 let proSub = JSON.parse(localStorage.getItem("fw_pro") || '{"active":false,"plan":"FREE"}');
 
@@ -278,7 +259,7 @@ function checkBreakoutFakeout(candles, dir) {
   const sweep = recent.some(x => x.h > res && x.c < res) && last.c < last.o && Math.abs(last.c - last.o) > (last.h - last.l) * 0.45;
   return sweep ? "FAKEOUT SWEEP CONFIRMED" : bo ? "BREAKOUT CONFIRMED" : "PENDING";
 }
-function analyzeLiquidityWalls(depthRes, price) {
+  function analyzeLiquidityWalls(depthRes, price) {
   if (!depthRes || !depthRes.bids || !depthRes.asks || !price) return { topBidWall: null, topAskWall: null, obImb: 1.0, magnet: "BALANCED" };
   const bucket = Math.max(price * 0.0025, 1e-8), bidB = {}, askB = {};
   let totalBid = 0, totalAsk = 0;
@@ -315,8 +296,8 @@ function calcDominance(candles) {
   if (buyerPct >= 54) { label = "BUYERS DOMINATING"; color = "var(--green)"; } else if (buyerPct <= 46) { label = "SELLERS DOMINATING"; color = "var(--red)"; }
   else if (buyer3Pct >= 55) { label = "BUYERS SHIFTING ↑"; color = "#4ADE80"; } else if (buyer3Pct <= 45) { label = "SELLERS SHIFTING ↓"; color = "#F87171"; }
   return { buyerPct, sellerPct, buyer3Pct, netText, label, color };
-                             }
-  function detectInstitutionalSweepCHoCH(candles, atr, volSma) {
+}
+function detectInstitutionalSweepCHoCH(candles, atr, volSma) {
   if (candles.length < 50 || atr <= 0 || volSma <= 0) return null;
   const prior = candles.slice(-45, -4), liqLow = Math.min(...prior.map(x => x.l)), liqHigh = Math.max(...prior.map(x => x.h));
   const recent = candles.slice(-4), last = recent[recent.length - 1], pre = candles.slice(-8, -3);
@@ -339,15 +320,26 @@ function detectImpulseDisplacement(candles, atr, volSma) {
   }
   return null;
 }
+function detectIcebergTWAP(candles, atr, volSma) {
+  if (candles.length < 15 || atr <= 0 || volSma <= 0) return { label: "NO ICEBERG", color: "var(--muted)" };
+  for (const c of candles.slice(-3).reverse()) {
+    const body = Math.abs(c.c - c.o), tr = c.v > 0 ? c.tb / c.v : 0.5, rng = Math.max(c.h - c.l, 1e-8);
+    if (c.v > volSma * 1.45 && body < atr * 0.55) {
+      if (tr >= 0.53 || (c.c - c.l) > rng * 0.6) return { label: "ICEBERG BUYING", color: "var(--green)" };
+      if (tr <= 0.47 || (c.h - c.c) > rng * 0.6) return { label: "ICEBERG SELLING", color: "var(--red)" };
+    }
+  }
+  let buyB = 0, sellB = 0;
+  candles.slice(-12).forEach(c => { const tr = c.v > 0 ? c.tb / c.v : 0.5; if (tr >= 0.53) buyB++; else if (tr <= 0.47) sellB++; });
+  if (buyB >= 8) return { label: "TWAP BUYING", color: "#4ADE80" };
+  if (sellB >= 8) return { label: "TWAP SELLING", color: "#F87171" };
+  return { label: "NO ICEBERG", color: "var(--muted)" };
+}
 function analyzeWhales(trades, price) {
   if (!Array.isArray(trades) || !trades.length || !price) return { buyUsd: 0, sellUsd: 0, buyCnt: 0, sellCnt: 0, bias: "NO DATA", color: "var(--muted)" };
   const minFill = price >= 10000 ? 25000 : price >= 500 ? 15000 : 8000;
   let buyUsd = 0, sellUsd = 0, buyCnt = 0, sellCnt = 0;
-  trades.forEach(t => {
-    const usd = parseFloat(t.p) * parseFloat(t.q);
-    if (usd < minFill) return;
-    if (!t.m) { buyUsd += usd; buyCnt++; } else { sellUsd += usd; sellCnt++; }
-  });
+  trades.forEach(t => { const usd = parseFloat(t.p) * parseFloat(t.q); if (usd < minFill) return; if (!t.m) { buyUsd += usd; buyCnt++; } else { sellUsd += usd; sellCnt++; } });
   let bias = "MIXED BLOCKS", color = "var(--gold)";
   if (buyCnt + sellCnt === 0) { bias = "QUIET TAPE"; color = "var(--muted)"; }
   else if (buyUsd > sellUsd * 1.25 && buyCnt >= 2) { bias = "WHALES BUYING"; color = "var(--green)"; }
@@ -361,35 +353,40 @@ function checkSpoofWall(symbol, liq, price) {
   const askPulled = prev.askU > 1500000 && price < prev.askP && (!liq.topAskWall || liq.topAskWall.usd < prev.askU * 0.35);
   const bidPulled = prev.bidU > 1500000 && price > prev.bidP && (!liq.topBidWall || liq.topBidWall.usd < prev.bidU * 0.35);
   if (askPulled || bidPulled) return { label: "SPOOF / PULLED!", color: "var(--red)" };
-  if ((liq.topBidWall && Math.abs(liq.topBidWall.price - prev.bidP) / price < 0.002) || (liq.topAskWall && Math.abs(liq.topAskWall.price - prev.askP) / price < 0.002)) {
-    return { label: "REAL / PERSISTENT", color: "var(--green)" };
-  }
+  if ((liq.topBidWall && Math.abs(liq.topBidWall.price - prev.bidP) / price < 0.002) || (liq.topAskWall && Math.abs(liq.topAskWall.price - prev.askP) / price < 0.002)) return { label: "REAL / PERSISTENT", color: "var(--green)" };
   return { label: "ROTATING WALLS", color: "var(--gold)" };
 }
-async function fetchFapiSafe(url) {
-  const ctrl = new AbortController(); const tid = setTimeout(() => ctrl.abort(), 4500);
+async function fetchSafeJson(url, ms = 4500) {
+  const ctrl = new AbortController(), tid = setTimeout(() => ctrl.abort(), ms);
   try { const r = await fetch(url, { signal: ctrl.signal }); return r.ok ? await r.json() : null; } catch { return null; } finally { clearTimeout(tid); }
 }
-async function fetchFuturesIntel(symbol, tf, candles) {
+async function fetchCoinbasePremium(symbol, binancePrice) {
+  if (!symbol.endsWith("USDT") || !binancePrice) return null;
+  const base = symbol.replace("USDT", ""), j = await fetchSafeJson(`https://api.coinbase.com/v2/prices/${base}-USD/spot`, 3500);
+  const cbPrice = parseFloat(j?.data?.amount);
+  if (!cbPrice || isNaN(cbPrice)) return null;
+  const diff = cbPrice - binancePrice, pct = (diff / binancePrice) * 100;
+  let bias = "NEUTRAL", color = "var(--gold)";
+  if (pct >= 0.04) { bias = "US BUYING"; color = "var(--green)"; } else if (pct <= -0.04) { bias = "US SELLING"; color = "var(--red)"; }
+  return { cbPrice, diff, pct, bias, color };
+}
+  async function fetchFuturesIntel(symbol, tf, candles, spotQuoteVol = 0) {
   const p = ["5m","15m","30m","1h","4h","1d"].includes(tf) ? tf : "15m";
-  const [prem, oiArr, topArr, retArr] = await Promise.all([
-    fetchFapiSafe(`https://fapi.binance.com/fapi/v1/premiumIndex?symbol=${symbol}`),
-    fetchFapiSafe(`https://fapi.binance.com/futures/data/openInterestHist?symbol=${symbol}&period=${p}&limit=6`),
-    fetchFapiSafe(`https://fapi.binance.com/futures/data/topLongShortPositionRatio?symbol=${symbol}&period=${p}&limit=2`),
-    fetchFapiSafe(`https://fapi.binance.com/futures/data/globalLongShortAccountRatio?symbol=${symbol}&period=${p}&limit=2`)
+  const [prem, oiArr, topArr, retArr, fTk] = await Promise.all([
+    fetchSafeJson(`https://fapi.binance.com/fapi/v1/premiumIndex?symbol=${symbol}`),
+    fetchSafeJson(`https://fapi.binance.com/futures/data/openInterestHist?symbol=${symbol}&period=${p}&limit=6`),
+    fetchSafeJson(`https://fapi.binance.com/futures/data/topLongShortPositionRatio?symbol=${symbol}&period=${p}&limit=2`),
+    fetchSafeJson(`https://fapi.binance.com/futures/data/globalLongShortAccountRatio?symbol=${symbol}&period=${p}&limit=2`),
+    fetchSafeJson(`https://fapi.binance.com/fapi/v1/ticker/24hr?symbol=${symbol}`)
   ]);
-  if (!prem && !oiArr && !topArr && !retArr) return { available: false, fundingPct: null, oiUsd: 0, oiRegime: "SPOT ONLY", topLongPct: null, retLongPct: null, hedgeBias: "FAPI BLOCKED" };
+  if (!prem && !oiArr && !topArr && !retArr) return { available: false, fundingPct: null, oiUsd: 0, oiRegime: "SPOT ONLY", topLongPct: null, retLongPct: null, hedgeBias: "FAPI BLOCKED", spotPerp: { label: "N/A", color: "var(--muted)" } };
   const fundingPct = prem ? parseFloat(prem.lastFundingRate) * 100 : null;
   let oiUsd = 0, oiRegime = "OI FLAT";
   if (Array.isArray(oiArr) && oiArr.length >= 2) {
-    const o0 = parseFloat(oiArr[0].sumOpenInterestValue), o1 = parseFloat(oiArr[oiArr.length - 1].sumOpenInterestValue);
-    oiUsd = o1;
-    const oiChg = o0 > 0 ? ((o1 - o0) / o0) * 100 : 0;
-    const cLen = candles.length, pChg = cLen >= 6 ? ((candles[cLen - 1].c - candles[cLen - 6].c) / candles[cLen - 6].c) * 100 : 0;
-    if (pChg > 0 && oiChg > 0.2) oiRegime = "NEW LONGS";
-    else if (pChg > 0 && oiChg < -0.2) oiRegime = "SHORT SQUEEZE";
-    else if (pChg < 0 && oiChg > 0.2) oiRegime = "NEW SHORTS";
-    else if (pChg < 0 && oiChg < -0.2) oiRegime = "LONG LIQS";
+    const o0 = parseFloat(oiArr[0].sumOpenInterestValue), o1 = parseFloat(oiArr[oiArr.length - 1].sumOpenInterestValue); oiUsd = o1;
+    const oiChg = o0 > 0 ? ((o1 - o0) / o0) * 100 : 0, cLen = candles.length, pChg = cLen >= 6 ? ((candles[cLen - 1].c - candles[cLen - 6].c) / candles[cLen - 6].c) * 100 : 0;
+    if (pChg > 0 && oiChg > 0.2) oiRegime = "NEW LONGS"; else if (pChg > 0 && oiChg < -0.2) oiRegime = "SHORT SQUEEZE";
+    else if (pChg < 0 && oiChg > 0.2) oiRegime = "NEW SHORTS"; else if (pChg < 0 && oiChg < -0.2) oiRegime = "LONG LIQS";
   }
   const topLongPct = Array.isArray(topArr) && topArr.length ? Math.round(parseFloat(topArr[topArr.length - 1].longAccount) * 100) : null;
   const retLongPct = Array.isArray(retArr) && retArr.length ? Math.round(parseFloat(retArr[retArr.length - 1].longAccount) * 100) : null;
@@ -397,10 +394,17 @@ async function fetchFuturesIntel(symbol, tf, candles) {
   if (topLongPct !== null && retLongPct !== null) {
     if (retLongPct >= 60 && topLongPct <= retLongPct - 8) hedgeBias = "RETAIL LONG TRAP";
     else if (retLongPct <= 42 && topLongPct >= retLongPct + 8) hedgeBias = "RETAIL SHORT TRAP";
-    else if (topLongPct >= 56) hedgeBias = "WHALES LONG";
-    else if (topLongPct <= 44) hedgeBias = "WHALES SHORT";
+    else if (topLongPct >= 56) hedgeBias = "WHALES LONG"; else if (topLongPct <= 44) hedgeBias = "WHALES SHORT";
   }
-  return { available: true, fundingPct, oiUsd, oiRegime, topLongPct, retLongPct, hedgeBias };
+  const perpVol = fTk ? parseFloat(fTk.quoteVolume) : 0;
+  let spotPerp = { label: "N/A", color: "var(--muted)" };
+  if (perpVol > 0 && spotQuoteVol > 0) {
+    const r = perpVol / spotQuoteVol;
+    if (r < 2.2) spotPerp = { label: `SPOT-LED (${r.toFixed(1)}x)`, color: "var(--green)" };
+    else if (r > 5.5) spotPerp = { label: `PERP-DRIVEN (${r.toFixed(1)}x)`, color: "var(--red)" };
+    else spotPerp = { label: `BALANCED (${r.toFixed(1)}x)`, color: "var(--gold)" };
+  }
+  return { available: true, fundingPct, oiUsd, oiRegime, topLongPct, retLongPct, hedgeBias, spotPerp };
 }
 function evalTimeframe6(candles, pdh, pdl, role, isBullBias) {
   if (!candles || candles.length < 40) return { score: 0, checks: [] };
@@ -415,45 +419,40 @@ function evalTimeframe6(candles, pdh, pdl, role, isBullBias) {
   const sweepOk = isBullBias ? rec.some(x => x.l < lo && x.c > lo) : rec.some(x => x.h > hi && x.c < hi);
   const macdOk = isBullBias ? (macd.macdLine.slice(-1)[0] > macd.signalLine.slice(-1)[0] && macd.hist.slice(-1)[0] > 0) : (macd.macdLine.slice(-1)[0] < macd.signalLine.slice(-1)[0] && macd.hist.slice(-1)[0] < 0);
   let checks = [];
-  if (role === "4h") {
-    checks = [
-      { n: "Major HTF Boundary Hit", d: nearPD ? "Testing PDH/PDL" : "Testing 4H range", ok: nearPD || last.h >= hi * 0.995 || last.l <= lo * 1.005 },
-      { n: "Macro Liquidity Sweep", d: `Wick ${Math.round(wPct * 100)}% rejection`, ok: sweepOk || wPct >= 0.35 },
-      { n: "Multi-Candle Exhaustion", d: "Shrinking bodies / wicks", ok: Math.abs(last.c - last.o) < atr * 0.8 || wPct >= 0.38 },
-      { n: "4H MACD Div / Slowing", d: div.histSlowing ? "3-bar hist slowing" : "Divergence check", ok: div.histSlowing || (isBullBias ? div.bullDiv : div.bearDiv) },
-      { n: "EMA 10 / VWMA 20 Mean Rev", d: `Dist: ${((Math.abs(last.c - vw20) / last.c) * 100).toFixed(2)}%`, ok: Math.abs(last.c - vw20) / last.c >= 0.004 || maOk },
-      { n: "4H Structure Shift", d: "Full 4H body close shift", ok: chochOk || maOk }
-    ];
-  } else if (role === "1h") {
-    checks = [
-      { n: "PDH / PDL / 1H Zone Tested", d: nearPD ? "PDH/PDL touched" : "1H swing extreme", ok: nearPD || sweepOk },
-      { n: "MACD Divergence Present", d: isBullBias ? (div.bullDiv ? "Bullish Div" : "Momentum check") : (div.bearDiv ? "Bearish Div" : "Momentum check"), ok: isBullBias ? (div.bullDiv || macdOk) : (div.bearDiv || macdOk) },
-      { n: "Exhaustion Volume Pattern", d: `Vol ROC: ${vRoc.toFixed(0)}%`, ok: vRoc > 10 || candles.slice(-3).every((x, idx, arr) => idx === 0 || x.v <= arr[idx - 1].v) },
-      { n: "1H Close Back Inside Range", d: "Sweep & reclaim confirmed", ok: sweepOk || (isBullBias ? last.c > lo : last.c < hi) },
-      { n: "1H CHoCH Confirmed", d: "Body close past 1H swing", ok: chochOk },
-      { n: "Clear 1:2+ Room to Target", d: "Opposing pool distance", ok: Math.abs(hi - lo) > atr * 2.5 }
-    ];
-  } else if (role === "15m") {
-    checks = [
-      { n: "Liquidity Cluster Swept", d: "Order pool / boundary", ok: sweepOk || nearPD },
-      { n: "15m Reversal Candle Pattern", d: pat.name !== "NONE" ? pat.name : "Standard candle", ok: isBullBias ? (pat.bull || last.c > last.o) : (pat.bear || last.c < last.o) },
-      { n: "Confirmed Body CHoCH", d: "Full body close beyond swing", ok: chochOk },
-      { n: "MACD Line & Hist Flip", d: `Hist: ${macd.hist.slice(-1)[0].toFixed(3)}`, ok: macdOk },
-      { n: "EMA 10 / VWMA 20 Aligned", d: `EMA10: ${fmt(e10)} | VWMA20: ${fmt(vw20)}`, ok: maOk },
-      { n: "Volume ROC Fakeout Filter", d: `Vol ROC(14): ${vRoc.toFixed(0)}%`, ok: vRoc > -50 }
-    ];
-  } else {
-    checks = [
-      { n: "HTF Zone Alignment", d: "Touching 15m/1h/PDH-PDL", ok: nearPD || sweepOk || maOk },
-      { n: "Liquidity Sweep Wick (40%+)", d: `Wick: ${Math.round(wPct * 100)}%`, ok: wPct >= 0.38 || sweepOk },
-      { n: "Micro 5m CHoCH (Body)", d: "5m body breaks minor swing", ok: chochOk },
-      { n: "EMA 10 & VWMA 20 Flip", d: `EMA10 ${isBullBias ? '>' : '<'} VWMA20`, ok: maOk },
-      { n: "Volume ROC Expansion (> 0)", d: `Vol ROC(14): ${vRoc.toFixed(0)}%`, ok: vRoc > 0 },
-      { n: "Retest Rejection Trigger", d: pat.name !== "NONE" ? pat.name : "EMA/FVG retest close", ok: isBullBias ? (last.c > last.o && last.l <= e10 * 1.003) : (last.c < last.o && last.h >= e10 * 0.997) }
-    ];
-  }
+  if (role === "4h") checks = [
+    { n: "Major HTF Boundary Hit", d: nearPD ? "Testing PDH/PDL" : "Testing 4H range", ok: nearPD || last.h >= hi * 0.995 || last.l <= lo * 1.005 },
+    { n: "Macro Liquidity Sweep", d: `Wick ${Math.round(wPct * 100)}% rejection`, ok: sweepOk || wPct >= 0.35 },
+    { n: "Multi-Candle Exhaustion", d: "Shrinking bodies / wicks", ok: Math.abs(last.c - last.o) < atr * 0.8 || wPct >= 0.38 },
+    { n: "4H MACD Div / Slowing", d: div.histSlowing ? "3-bar hist slowing" : "Divergence check", ok: div.histSlowing || (isBullBias ? div.bullDiv : div.bearDiv) },
+    { n: "EMA 10 / VWMA 20 Mean Rev", d: `Dist: ${((Math.abs(last.c - vw20) / last.c) * 100).toFixed(2)}%`, ok: Math.abs(last.c - vw20) / last.c >= 0.004 || maOk },
+    { n: "4H Structure Shift", d: "Full 4H body close shift", ok: chochOk || maOk }
+  ];
+  else if (role === "1h") checks = [
+    { n: "PDH / PDL / 1H Zone Tested", d: nearPD ? "PDH/PDL touched" : "1H swing extreme", ok: nearPD || sweepOk },
+    { n: "MACD Divergence Present", d: isBullBias ? (div.bullDiv ? "Bullish Div" : "Momentum check") : (div.bearDiv ? "Bearish Div" : "Momentum check"), ok: isBullBias ? (div.bullDiv || macdOk) : (div.bearDiv || macdOk) },
+    { n: "Exhaustion Volume Pattern", d: `Vol ROC: ${vRoc.toFixed(0)}%`, ok: vRoc > 10 || candles.slice(-3).every((x, idx, arr) => idx === 0 || x.v <= arr[idx - 1].v) },
+    { n: "1H Close Back Inside Range", d: "Sweep & reclaim confirmed", ok: sweepOk || (isBullBias ? last.c > lo : last.c < hi) },
+    { n: "1H CHoCH Confirmed", d: "Body close past 1H swing", ok: chochOk },
+    { n: "Clear 1:2+ Room to Target", d: "Opposing pool distance", ok: Math.abs(hi - lo) > atr * 2.5 }
+  ];
+  else if (role === "15m") checks = [
+    { n: "Liquidity Cluster Swept", d: "Order pool / boundary", ok: sweepOk || nearPD },
+    { n: "15m Reversal Candle Pattern", d: pat.name !== "NONE" ? pat.name : "Standard candle", ok: isBullBias ? (pat.bull || last.c > last.o) : (pat.bear || last.c < last.o) },
+    { n: "Confirmed Body CHoCH", d: "Full body close beyond swing", ok: chochOk },
+    { n: "MACD Line & Hist Flip", d: `Hist: ${macd.hist.slice(-1)[0].toFixed(3)}`, ok: macdOk },
+    { n: "EMA 10 / VWMA 20 Aligned", d: `EMA10: ${fmt(e10)} | VWMA20: ${fmt(vw20)}`, ok: maOk },
+    { n: "Volume ROC Fakeout Filter", d: `Vol ROC(14): ${vRoc.toFixed(0)}%`, ok: vRoc > -50 }
+  ];
+  else checks = [
+    { n: "HTF Zone Alignment", d: "Touching 15m/1h/PDH-PDL", ok: nearPD || sweepOk || maOk },
+    { n: "Liquidity Sweep Wick (40%+)", d: `Wick: ${Math.round(wPct * 100)}%`, ok: wPct >= 0.38 || sweepOk },
+    { n: "Micro 5m CHoCH (Body)", d: "5m body breaks minor swing", ok: chochOk },
+    { n: "EMA 10 & VWMA 20 Flip", d: `EMA10 ${isBullBias ? '>' : '<'} VWMA20`, ok: maOk },
+    { n: "Volume ROC Expansion (> 0)", d: `Vol ROC(14): ${vRoc.toFixed(0)}%`, ok: vRoc > 0 },
+    { n: "Retest Rejection Trigger", d: pat.name !== "NONE" ? pat.name : "EMA/FVG retest close", ok: isBullBias ? (last.c > last.o && last.l <= e10 * 1.003) : (last.c < last.o && last.h >= e10 * 0.997) }
+  ];
   return { score: checks.filter(x => x.ok).length, checks };
-                                                                                                          }
+    }
   function buildProTradeHistory(symbol, candles, htfCandles, btcCandles) {
   if (candles.length < 100) return { completed: [], active: null, wins: 0, losses: 0, wr: 0 };
   const closes = candles.map(x => x.c), vols = candles.map(x => x.v);
@@ -470,10 +469,7 @@ function evalTimeframe6(candles, pdh, pdl, role, isBullBias) {
     const c = candles[i], tr = c.v > 0 ? c.tb / c.v : 0.5, spread = Math.abs(e10[i] - vw20[i]) / c.c;
     while (htfCandles && hPtr + 1 < htfCandles.length && htfCandles[hPtr + 1].t <= c.t) hPtr++;
     let htfDir = "RANGING";
-    if (htfCandles && hPtr >= 50) {
-      if (hE10[hPtr] > hVw20[hPtr] && htfC[hPtr] > hS50[hPtr]) htfDir = "UPWARD";
-      else if (hE10[hPtr] < hVw20[hPtr] && htfC[hPtr] < hS50[hPtr]) htfDir = "DOWNWARD";
-    }
+    if (htfCandles && hPtr >= 50) { if (hE10[hPtr] > hVw20[hPtr] && htfC[hPtr] > hS50[hPtr]) htfDir = "UPWARD"; else if (hE10[hPtr] < hVw20[hPtr] && htfC[hPtr] < hS50[hPtr]) htfDir = "DOWNWARD"; }
     const ltfDir = (e10[i] > vw20[i] && c.c > s50[i] && spread >= 0.0012) ? "UPWARD" : (e10[i] < vw20[i] && c.c < s50[i] && spread >= 0.0012) ? "DOWNWARD" : "RANGING";
     const dir = (ltfDir !== "RANGING" && ltfDir === htfDir) ? ltfDir : "RANGING", isBull = dir === "UPWARD", isBear = dir === "DOWNWARD";
     let atr = 0; for (let k = i - 13; k <= i; k++) atr += Math.max(candles[k].h - candles[k].l, Math.abs(candles[k].h - candles[k - 1].c), Math.abs(candles[k].l - candles[k - 1].c));
@@ -555,8 +551,9 @@ function buildVerdict(symbol, tf, candles, htfCandles, btcDir, fng, liq, chg24h,
   const macdPass = (isBull && ((macd.macdLine.slice(-1)[0] > macd.signalLine.slice(-1)[0] && macdH > 0) || ((impulse || sweepChoch) && macdTurn))) || (isBear && ((macd.macdLine.slice(-1)[0] < macd.signalLine.slice(-1)[0] && macdH < 0) || ((impulse || sweepChoch) && macdTurn)));
   const volRatio = volSma > 0 ? vols[vols.length - 1] / volSma : 1, volPass = (volRatio >= 1.05 || candles.slice(-3).some(x => x.v > volSma * 1.25)) && vRoc > -50;
   const lastC = candles[candles.length - 1], takerRatio = lastC.v > 0 ? lastC.tb / lastC.v : 0.5;
-  const whaleOk = !inst?.whales || (isBull && inst.whales.buyUsd >= inst.whales.sellUsd) || (isBear && inst.whales.sellUsd >= inst.whales.buyUsd);
-  const flowPass = ((isBull && (takerRatio > 0.51 || dom.buyerPct >= 52 || liq.obImb > 1.05)) || (isBear && (takerRatio < 0.49 || dom.sellerPct >= 52 || liq.obImb < 0.95))) && whaleOk;
+  const iceBull = inst?.iceberg?.label?.includes("BUY"), iceBear = inst?.iceberg?.label?.includes("SELL");
+  const whaleOk = !inst?.whales || (isBull && (inst.whales.buyUsd >= inst.whales.sellUsd || iceBull)) || (isBear && (inst.whales.sellUsd >= inst.whales.buyUsd || iceBear));
+  const flowPass = ((isBull && (takerRatio > 0.51 || dom.buyerPct >= 52 || liq.obImb > 1.05 || iceBull)) || (isBear && (takerRatio < 0.49 || dom.sellerPct >= 52 || liq.obImb < 0.95 || iceBear))) && whaleOk;
   const sentPass = (isBull && fng >= 35) || (isBear && fng <= 65) || !!sweepChoch, macroPass = symbol.startsWith("BTC") || dir === btcDir || btcDir === "RANGING";
   const structConf = impulse ? "IMPULSE BREAKOUT CONFIRMED" : sweepChoch ? "INSTITUTIONAL SWEEP + CHoCH" : checkBreakoutFakeout(candles, dir), structPass = structConf !== "PENDING";
   const fvgs = detectFVGs(candles).filter(x => (isBull && x.bullish) || (isBear && !x.bullish)), obs = detectOBs(candles).filter(x => (isBull && x.bullish) || (isBear && !x.bullish));
@@ -577,8 +574,8 @@ function buildVerdict(symbol, tf, candles, htfCandles, btcDir, fng, liq, chg24h,
     { name: "Moving Average (SMA 50)", detail: `Price vs SMA50 (${fmt(s50L)})`, passed: maPass },
     { name: "RSI(14) & Candle Pattern", detail: `RSI: ${Math.round(rsiL)} | ${pat.name}`, passed: rsiPass },
     { name: "MACD(12,26,9) Confirmation", detail: `Histogram: ${macdH.toFixed(4)}`, passed: macdPass },
-    { name: "Whale Tape & Dominance Flow", detail: `${inst?.whales?.bias || dom.label} | ROC ${vRoc.toFixed(0)}%`, passed: volPass && flowPass },
-    { name: "Sentiment & BTC Macro", detail: `Fear&Greed: ${fng} | BTC: ${btcDir}`, passed: sentPass && macroPass },
+    { name: "Whales, Iceberg & Vol ROC", detail: `${inst?.iceberg?.label !== "NO ICEBERG" ? inst?.iceberg?.label : (inst?.whales?.bias || dom.label)} | ROC ${vRoc.toFixed(0)}%`, passed: volPass && flowPass },
+    { name: "Sentiment, CB Prem & Macro", detail: `${inst?.cb ? `CB ${inst.cb.pct>=0?'+':''}${inst.cb.pct.toFixed(2)}%` : `F&G ${fng}`} | BTC: ${btcDir}`, passed: sentPass && macroPass },
     { name: "Breakout / Sweep / CHoCH", detail: structConf, passed: structPass },
     { name: "FVG / OB / Sweep Entry", detail: pattern, passed: smcPass },
     { name: "Risk Validation (R:R >= 1:2)", detail: "Structural SL + Breakeven @ TP1", passed: riskPass }
@@ -610,7 +607,7 @@ async function fetchKlines(symbol, interval, limit = 500) {
   const data = await fetchBinance(`/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`);
   return data.map(r => ({ t: Math.floor(r[0] / 1000), o: +r[1], h: +r[2], l: +r[3], c: +r[4], v: +r[5], tb: +r[9] }));
 }
-async function analyzeOne(symbol, tf, btcCandlesOverride = null, chgOverride = 0, fullScan = true) {
+async function analyzeOne(symbol, tf, btcCandlesOverride = null, chgOverride = 0, fullScan = true, spotQuoteVol = 0) {
   const htfMap = { "5m": "15m", "15m": "1h", "1h": "4h", "4h": "1d", "1d": "1d" };
   const [candles, htfCandles, depthRes, btcCandles] = await Promise.all([
     fetchKlines(symbol, tf, 500), fetchKlines(symbol, htfMap[tf] || "1h", 180),
@@ -621,17 +618,19 @@ async function analyzeOne(symbol, tf, btcCandlesOverride = null, chgOverride = 0
   const liq = { ...analyzeLiquidityWalls(depthRes, price), ...detectSwingLiquidityPools(candles, price) };
   let mtfData = null, inst = null;
   if (fullScan) {
-    const [c4h, c1h, c15m, c5m, c1d, aggRes, futRes] = await Promise.all([
+    const atr = calcATR(candles, 14), vSma = calcSMA(candles.map(x => x.v), 20).pop();
+    const [c4h, c1h, c15m, c5m, c1d, aggRes, futRes, cbRes] = await Promise.all([
       tf === "4h" ? Promise.resolve(candles) : fetchKlines(symbol, "4h", 120).catch(() => []),
       tf === "1h" ? Promise.resolve(candles) : fetchKlines(symbol, "1h", 180).catch(() => []),
       tf === "15m" ? Promise.resolve(candles) : fetchKlines(symbol, "15m", 180).catch(() => []),
       tf === "5m" ? Promise.resolve(candles) : fetchKlines(symbol, "5m", 120).catch(() => []),
       tf === "1d" ? Promise.resolve(candles) : fetchKlines(symbol, "1d", 10).catch(() => []),
       fetchBinance(`/aggTrades?symbol=${symbol}&limit=1000`).catch(() => []),
-      fetchFuturesIntel(symbol, tf, candles)
+      fetchFuturesIntel(symbol, tf, candles, spotQuoteVol),
+      fetchCoinbasePremium(symbol, price)
     ]);
     mtfData = { c4h, c1h, c15m, c5m, c1d };
-    inst = { whales: analyzeWhales(aggRes, price), futures: futRes, spoof: checkSpoofWall(symbol, liq, price) };
+    inst = { whales: analyzeWhales(aggRes, price), futures: futRes, spoof: checkSpoofWall(symbol, liq, price), iceberg: detectIcebergTWAP(candles, atr, vSma), cb: cbRes };
   }
   return buildVerdict(symbol, tf, candles, htfCandles, btcDir, state.fng, liq, chgOverride, btcCandles, mtfData, inst);
 }
@@ -661,7 +660,7 @@ async function refreshAll() {
     state.tickers = tickersRes.filter(t => t.symbol.endsWith("USDT") && !t.symbol.includes("UPUSDT") && !t.symbol.includes("DOWNUSDT")).sort((a, b) => parseFloat(b.quoteVolume) - parseFloat(a.quoteVolume));
     const targets = [...new Set([state.symbol, ...TOP_COINS, ...state.tickers.slice(0, 6).map(t => t.symbol)])].slice(0, 12);
     const results = await Promise.all(targets.map(async sym => {
-      try { const tk = state.tickers.find(x => x.symbol === sym); return await analyzeOne(sym, state.tf, btcCandles, tk ? parseFloat(tk.priceChangePercent) : 0, sym === state.symbol); } catch { return null; }
+      try { const tk = state.tickers.find(x => x.symbol === sym); return await analyzeOne(sym, state.tf, btcCandles, tk ? parseFloat(tk.priceChangePercent) : 0, sym === state.symbol, tk ? parseFloat(tk.quoteVolume) : 0); } catch { return null; }
     }));
     state.signals = results.filter(Boolean).sort((a, b) => b.confidence - a.confidence);
     state.activeVerdict = state.signals.find(s => s.symbol === state.symbol) || state.signals[0];
@@ -675,7 +674,7 @@ async function selectCoin(symbol) {
   document.getElementById("loadingBox").classList.remove("hidden");
   try {
     const tk = state.tickers.find(x => x.symbol === symbol);
-    state.activeVerdict = await analyzeOne(symbol, state.tf, null, tk ? parseFloat(tk.priceChangePercent) : 0, true);
+    state.activeVerdict = await analyzeOne(symbol, state.tf, null, tk ? parseFloat(tk.priceChangePercent) : 0, true, tk ? parseFloat(tk.quoteVolume) : 0);
     renderEdge(); renderHistory();
   } catch (e) { alert("Could not load " + symbol + ": " + e.message); }
   finally { document.getElementById("loadingBox").classList.add("hidden"); }
@@ -699,10 +698,10 @@ function renderSignals() {
 function renderPaywall() {
   const promoEl = document.getElementById("promoInput"), code = (promoEl ? promoEl.value : "FIRST100").trim().toUpperCase();
   const hasDiscount = code === "FIRST100", mPrice = hasDiscount ? "$7" : "$10", yPrice = hasDiscount ? "$70" : "$100";
-  document.getElementById("edgeContent").innerHTML = `<div class="card" style="border-color:rgba(250,204,21,0.5);"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;"><img src="logo.png" style="width:42px;height:42px;border-radius:50%;" /><div><div class="section-tag" style="margin:0;">FINZARO PRO SUBSCRIPTION PLAN</div><div style="font-size:18px;font-weight:900;">Unlock FIN PRO SIGNAL</div></div></div><div class="pill" style="display:inline-block;margin-bottom:10px;">🔥 FIRST 100 USERS: UP TO 30% OFF</div><p class="reason" style="margin-bottom:14px;">Exclusive to Premium Members: Whale Block Tape, Hedge OI/Funding Radar, 4H→5M Top-Down Matrix, VWMA20, Vol ROC & Fullscreen Live Chart.</p><div class="grid-2" style="margin-bottom:12px;"><div class="plan-card ${selectedPlan==='monthly'?'selected':''}" onclick="selectedPlan='monthly';renderPaywall();"><div class="stat-label">MONTHLY PLAN</div><div style="font-size:20px;font-weight:900;color:var(--gold);margin:4px 0;">${mPrice}<span style="font-size:11px;color:var(--muted);">/mo</span></div><div class="sub">${hasDiscount?'<s>$10</s> • 30% Off':'Standard $10/mo'}</div></div><div class="plan-card ${selectedPlan==='yearly'?'selected':''}" onclick="selectedPlan='yearly';renderPaywall();"><div class="stat-label">YEARLY ($20 OFF)</div><div style="font-size:20px;font-weight:900;color:var(--gold);margin:4px 0;">${yPrice}<span style="font-size:11px;color:var(--muted);">/yr</span></div><div class="sub">${hasDiscount?'<s>$120</s> $100 → 30% Off':'$20 Discount vs $120'}</div></div></div><input id="promoInput" class="input-dark" value="${code}" placeholder="Promo code (e.g. FIRST100)" onchange="renderPaywall()" /><button class="btn-gold" onclick="handleSubscribeClick()">Unlock FINZARO PRO (${selectedPlan==='yearly'?yPrice+'/yr':mPrice+'/mo'})</button><div class="sub" style="text-align:center;margin-top:8px;">${authUser ? `Signed in as ${authUser.label}` : 'Sign in with Google or Mobile OTP required'}</div><div class="divider"></div><div class="grid-2"><button class="btn-outline" onclick="openAccountModal()">💬 WhatsApp Support</button><button class="btn-outline" onclick="openAccountModal()">📜 Policies & Contact</button></div></div>`;
+  document.getElementById("edgeContent").innerHTML = `<div class="card" style="border-color:rgba(250,204,21,0.5);"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;"><img src="logo.png" style="width:42px;height:42px;border-radius:50%;" /><div><div class="section-tag" style="margin:0;">FINZARO PRO SUBSCRIPTION PLAN</div><div style="font-size:18px;font-weight:900;">Unlock FIN PRO SIGNAL</div></div></div><div class="pill" style="display:inline-block;margin-bottom:10px;">🔥 FIRST 100 USERS: UP TO 30% OFF</div><p class="reason" style="margin-bottom:14px;">Exclusive to Premium Members: Coinbase US Premium, Iceberg/TWAP, Spot/Perp Ratio, Whale Tape, Hedge OI, 4H→5M Matrix & Live Chart.</p><div class="grid-2" style="margin-bottom:12px;"><div class="plan-card ${selectedPlan==='monthly'?'selected':''}" onclick="selectedPlan='monthly';renderPaywall();"><div class="stat-label">MONTHLY PLAN</div><div style="font-size:20px;font-weight:900;color:var(--gold);margin:4px 0;">${mPrice}<span style="font-size:11px;color:var(--muted);">/mo</span></div><div class="sub">${hasDiscount?'<s>$10</s> • 30% Off':'Standard $10/mo'}</div></div><div class="plan-card ${selectedPlan==='yearly'?'selected':''}" onclick="selectedPlan='yearly';renderPaywall();"><div class="stat-label">YEARLY ($20 OFF)</div><div style="font-size:20px;font-weight:900;color:var(--gold);margin:4px 0;">${yPrice}<span style="font-size:11px;color:var(--muted);">/yr</span></div><div class="sub">${hasDiscount?'<s>$120</s> $100 → 30% Off':'$20 Discount vs $120'}</div></div></div><input id="promoInput" class="input-dark" value="${code}" placeholder="Promo code (e.g. FIRST100)" onchange="renderPaywall()" /><button class="btn-gold" onclick="handleSubscribeClick()">Unlock FINZARO PRO (${selectedPlan==='yearly'?yPrice+'/yr':mPrice+'/mo'})</button><div class="sub" style="text-align:center;margin-top:8px;">${authUser ? `Signed in as ${authUser.label}` : 'Sign in with Google or Mobile OTP required'}</div><div class="divider"></div><div class="grid-2"><button class="btn-outline" onclick="openAccountModal()">💬 WhatsApp Support</button><button class="btn-outline" onclick="openAccountModal()">📜 Policies & Contact</button></div></div>`;
 }
 function handleSubscribeClick() { if (!authUser) { openAuthModal(true); return; } proSub = { active: true, plan: selectedPlan.toUpperCase() + " (TEST UNLOCK)" }; localStorage.setItem("fw_pro", JSON.stringify(proSub)); alert("FINZARO PRO unlocked in Test Mode!"); renderEdge(); }
-function renderMtfBox(v) {
+  function renderMtfBox(v) {
   if (!v.mtf) return "";
   const list = v.mtf[activeMtfTab]?.checks || [];
   return `<div class="divider"></div><div class="section-tag">TOP-DOWN PLAYBOOK (4H → 1H → 15M → 5M)</div>
@@ -711,11 +710,12 @@ function renderMtfBox(v) {
 }
 function renderWhaleBox(v) {
   if (!v.inst) return "";
-  const w = v.inst.whales, f = v.inst.futures, sp = v.inst.spoof;
+  const w = v.inst.whales, f = v.inst.futures, sp = v.inst.spoof, ice = v.inst.iceberg, cb = v.inst.cb;
   const oiTxt = f.available ? `${fmtUsd(f.oiUsd)} • ${f.oiRegime}` : "SPOT ONLY (ISP/FAPI)";
   const ratioTxt = (f.topLongPct !== null && f.retLongPct !== null) ? `Top ${f.topLongPct}%L | Ret ${f.retLongPct}%L` : f.hedgeBias;
   const fundTxt = f.fundingPct !== null ? `${f.fundingPct >= 0 ? "+" : ""}${f.fundingPct.toFixed(4)}%` : "N/A";
   const fundCol = f.fundingPct > 0.03 ? "var(--red)" : f.fundingPct < -0.02 ? "var(--green)" : "var(--gold)";
+  const cbTxt = cb ? `${cb.diff>=0?'+':'-'}$${Math.abs(cb.diff).toFixed(cb.cbPrice>=100?1:4)} (${cb.pct>=0?'+':''}${cb.pct.toFixed(2)}%)` : "N/A";
   return `<div class="divider"></div><div class="section-tag">WHALE, HEDGE & MARKET MAKER RADAR (${w.bias})</div>
     <div class="grid-3" style="margin-bottom:8px;">
       <div><div class="stat-label">WHALE BUYS</div><div class="stat-val" style="color:var(--green);font-size:11px;">${fmtUsd(w.buyUsd)} (${w.buyCnt})</div></div>
@@ -724,9 +724,12 @@ function renderWhaleBox(v) {
       <div><div class="stat-label">OPEN INTEREST</div><div class="stat-val" style="color:var(--gold);font-size:11px;">${oiTxt}</div></div>
       <div><div class="stat-label">HEDGE VS RETAIL</div><div class="stat-val" style="font-size:11px;">${ratioTxt}</div></div>
       <div><div class="stat-label">FUNDING RATE</div><div class="stat-val" style="color:${fundCol};font-size:11px;">${fundTxt}</div></div>
+      <div><div class="stat-label">COINBASE PREM</div><div class="stat-val" style="color:${cb?cb.color:'var(--muted)'};font-size:11px;">${cbTxt}</div></div>
+      <div><div class="stat-label">ICEBERG / TWAP</div><div class="stat-val" style="color:${ice.color};font-size:11px;">${ice.label}</div></div>
+      <div><div class="stat-label">SPOT / PERP</div><div class="stat-val" style="color:${f.spotPerp.color};font-size:11px;">${f.spotPerp.label}</div></div>
     </div>`;
-                                                }
-  function renderEdge() {
+}
+function renderEdge() {
   if (!proSub.active) { renderPaywall(); return; }
   const v = state.activeVerdict; if (!v) return;
   const cls = v.signal === "BUY LONG" ? "sig-BUY" : v.signal === "SELL SHORT" ? "sig-SELL" : "sig-WAIT";
