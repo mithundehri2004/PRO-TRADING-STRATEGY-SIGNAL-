@@ -797,33 +797,51 @@ function renderSetupChips() {
   }).join("");
   bar.innerHTML = liveBtn + (chips || `<span class="sub" style="font-size:10px;margin:0;">No past 10/10 setups in 500 bars</span>`);
 }
-function applySetupLines(v, idx) {
+  function applySetupLines(v, idx) {
   if (!candleSeries) return;
   chartPriceLines.forEach(l => { try { candleSeries.removePriceLine(l); } catch {} });
   chartPriceLines = [];
   const adj = p => p + spreadOffset, banner = document.getElementById("setupBanner");
   const addL = (p, title, color, style = 2) => { if (p) chartPriceLines.push(candleSeries.createPriceLine({ price: adj(p), color, lineWidth: 1, lineStyle: style, axisLabelVisible: true, title })); };
+  const topMarkers = chartSetups.slice(0, 3).map((s, i) => ({ time: s.entryTime, position: s.side === "BUY LONG" ? "belowBar" : "aboveBar", color: s.side === "BUY LONG" ? "#22C55E" : "#EF4444", shape: s.side === "BUY LONG" ? "arrowUp" : "arrowDown", text: `${s.side === "BUY LONG" ? "L" : "S"}${i + 1}` }));
+
   if (idx >= 0 && chartSetups[idx]) {
     const s = chartSetups[idx], rD = Math.abs(s.entry - s.sl), tp3 = s.side === "BUY LONG" ? s.entry + rD * 4.0 : s.entry - rD * 4.0;
     addL(s.entry, `#${idx+1} ENTRY`, "#FACC15", 0); addL(s.sl, `#${idx+1} SL`, "#EF4444", 0);
+    if (s.hitTP1 && s.beSl) addL(s.beSl, `#${idx+1} BE`, "#38BDF8", 1);
     addL(s.tp1, `#${idx+1} TP1`, "#22C55E", 2); addL(s.tp2, `#${idx+1} TP2`, "#22C55E", 2); addL(tp3, `#${idx+1} TP3`, "#22C55E", 2);
-    if (banner) banner.textContent = `Setup #${idx+1}: ${s.side} (${fmtTime(s.entryTime)}) • SL $${fmt(adj(s.sl))} | TP1 $${fmt(adj(s.tp1))} | TP2 $${fmt(adj(s.tp2))} | TP3 $${fmt(adj(tp3))}`;
-    const bIdx = v.candles.findIndex(c => c.t >= s.entryTime);
-    if (bIdx >= 0 && lwChart) lwChart.timeScale().setVisibleLogicalRange({ from: Math.max(0, bIdx - 20), to: Math.min(v.candles.length + 3, bIdx + 40) });
+    if (s.exitPrice) addL(s.exitPrice, `#${idx+1} ${s.win ? "WIN EXIT" : "LOSS EXIT"}`, s.win ? "#4ADE80" : "#F87171", 3);
+    const mList = [{ time: s.entryTime, position: s.side === "BUY LONG" ? "belowBar" : "aboveBar", color: s.side === "BUY LONG" ? "#22C55E" : "#EF4444", shape: s.side === "BUY LONG" ? "arrowUp" : "arrowDown", text: `#${idx+1} IN` }];
+    if (s.exitTime && s.exitTime !== s.entryTime) mList.push({ time: s.exitTime, position: s.side === "BUY LONG" ? "aboveBar" : "belowBar", color: s.win ? "#22C55E" : "#EF4444", shape: "circle", text: s.win ? "WIN" : "LOSS" });
+    candleSeries.setMarkers(mList.filter(m => m.time >= v.candles[0].t).sort((a, b) => a.time - b.time));
+    const statusTxt = s.win === undefined ? "ACTIVE" : (s.win ? `WIN +${s.pnl.toFixed(2)}%` : `LOSS ${s.pnl.toFixed(2)}%`);
+    if (banner) banner.textContent = `#${idx+1} ${s.side} (${statusTxt}) • Entry $${fmt(adj(s.entry))} | SL $${fmt(adj(s.sl))} | TP1 $${fmt(adj(s.tp1))} | TP2 $${fmt(adj(s.tp2))} | TP3 $${fmt(adj(tp3))}`;
+    const bIn = v.candles.findIndex(c => c.t >= s.entryTime), bOut = s.exitTime ? v.candles.findIndex(c => c.t >= s.exitTime) : v.candles.length - 1;
+    if (bIn >= 0 && lwChart) lwChart.timeScale().setVisibleLogicalRange({ from: Math.max(0, bIn - 12), to: Math.min(v.candles.length + 3, Math.max(bIn + 25, (bOut >= 0 ? bOut : v.candles.length - 1) + 12)) });
   } else {
+    candleSeries.setMarkers(topMarkers.filter(m => m.time >= v.candles[0].t).sort((a, b) => a.time - b.time));
     addL(v.entry, "ENTRY", "#FACC15", 0); addL(v.sl, "SL", "#EF4444", 0);
     addL(v.tp1, "TP1", "#22C55E", 2); addL(v.tp2, "TP2", "#22C55E", 2); addL(v.tp3, "TP3", "#22C55E", 2);
     if (v.pdh) addL(v.pdh, "PDH", "#FB7185", 1); if (v.pdl) addL(v.pdl, "PDL", "#34D399", 1);
     if (v.liq.topAskWall) addL(v.liq.topAskWall.price, `OB ASK ${fmtUsd(v.liq.topAskWall.usd)}`, "#F87171", 3);
     if (v.liq.topBidWall) addL(v.liq.topBidWall.price, `OB BID ${fmtUsd(v.liq.topBidWall.usd)}`, "#4ADE80", 3);
     if (v.nearFvg) { addL(v.nearFvg.top, "FVG", "#EAB308", 3); addL(v.nearFvg.bottom, "FVG", "#EAB308", 3); }
-    if (banner) banner.textContent = "Showing Live Levels • Tap ▲/▼ icon or chip for past 3 setups";
+    if (banner) banner.textContent = "Live Levels • Tap ▲/▼ icon, chip, or any ProTrade card";
   }
 }
 function selectChartSetup(idx) {
   selectedSetupIdx = idx; renderSetupChips();
   if (state.activeVerdict) applySetupLines(state.activeVerdict, idx);
   if (idx === -1) resetChartZoom();
+}
+function jumpToTradeChart(idx) {
+  switchTab("edge", document.querySelectorAll(".nav-btn")[2]);
+  if (!proSub.active) return;
+  setTimeout(() => {
+    selectChartSetup(idx);
+    const card = document.getElementById("lwChartCard");
+    if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, 80);
 }
 function drawInteractiveChart(v) {
   const box = document.getElementById("lwChartBox"); if (!box || typeof LightweightCharts === "undefined") return;
@@ -834,14 +852,12 @@ function drawInteractiveChart(v) {
   candleSeries.setData(v.candles.map(c => ({ time: c.t, open: adj(c.o), high: adj(c.h), low: adj(c.l), close: adj(c.c) })));
   lwChart.addLineSeries({ color: "#FACC15", lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false }).setData(v.candles.map((c, i) => ({ time: c.t, value: adj(v.e10[i]) })));
   lwChart.addLineSeries({ color: "#A855F7", lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false }).setData(v.candles.map((c, i) => ({ time: c.t, value: adj(v.vw20[i]) })));
-  chartSetups = [v.proHistory?.active, ...(v.proHistory?.completed || [])].filter(Boolean).slice(0, 3);
+  chartSetups = [v.proHistory?.active, ...(v.proHistory?.completed || [])].filter(Boolean);
   selectedSetupIdx = -1; renderSetupChips();
-  const markers = chartSetups.map((s, idx) => ({ time: s.entryTime, position: s.side === "BUY LONG" ? "belowBar" : "aboveBar", color: s.side === "BUY LONG" ? "#22C55E" : "#EF4444", shape: s.side === "BUY LONG" ? "arrowUp" : "arrowDown", text: `${s.side === "BUY LONG" ? "L" : "S"}${idx + 1}` })).filter(m => m.time >= v.candles[0].t).sort((a, b) => a.time - b.time);
-  candleSeries.setMarkers(markers);
   const stepSec = v.candles.length >= 2 ? (v.candles[1].t - v.candles[0].t) : 900;
-  lwChart.subscribeClick(p => { if (!p.time) return; const i = chartSetups.findIndex(s => Math.abs(s.entryTime - p.time) <= stepSec * 2); if (i !== -1) selectChartSetup(i); });
+  lwChart.subscribeClick(p => { if (!p.time) return; const i = chartSetups.slice(0, 3).findIndex(s => Math.abs(s.entryTime - p.time) <= stepSec * 2); if (i !== -1) selectChartSetup(i); });
   applySetupLines(v, -1); resetChartZoom();
-                                                                    }
+}
 function zoomChart(factor) { if (!lwChart) return; const ts = lwChart.timeScale(), r = ts.getVisibleLogicalRange(); if (r) ts.setVisibleLogicalRange({ from: r.to - Math.min(280, Math.max(12, (r.to - r.from) * factor)), to: r.to }); }
 function resetChartZoom() { const n = state.activeVerdict ? state.activeVerdict.candles.length : 60; if (lwChart) lwChart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 60), to: n + 3 }); }
 function toggleChartFullscreen() {
@@ -862,11 +878,11 @@ function renderProChart(force = false) {
   new TradingView.widget({ autosize: true, symbol: `${tvFeed}:${state.symbol}`, interval: tvTf, timezone: "Asia/Kolkata", theme: "dark", style: "1", locale: "en", withdateranges: false, hide_side_toolbar: true, allow_symbol_change: true, container_id: "tvProContainer" });
 }
 function renderHistory() {
-  const v = state.activeVerdict; if (!v) return; const h = v.proHistory;
-  const activeHtml = h.active ? `<div class="card" style="border-color:rgba(250,204,21,0.5);"><div class="verdict-header"><div><div class="section-tag">OPEN 10/10 TRADE • HTF + BREAKEVEN PROTECTED</div><div style="font-weight:800;font-size:16px;">${v.symbol} • ${h.active.side}</div><div class="sub">Opened: ${fmtTime(h.active.entryTime)} | ${h.active.pattern}</div></div><span class="sig-badge sig-WAIT">ACTIVE</span></div><div class="divider"></div><div class="grid-3"><div><div class="stat-label">ENTRY</div><div class="stat-val">$${fmt(h.active.entry)}</div></div><div><div class="stat-label">SL ${h.active.hitTP1?'(BE)':''}</div><div class="stat-val" style="color:var(--red)">$${fmt(h.active.hitTP1?h.active.beSl:h.active.sl)}</div></div><div><div class="stat-label">TP2</div><div class="stat-val" style="color:var(--green)">$${fmt(h.active.tp2)}</div></div></div></div>` : "";
-  const listHtml = h.completed.length ? h.completed.map(t => `<div class="card"><div class="verdict-header"><div><div style="font-weight:800;font-size:15px;">${v.symbol} • ${t.side} <span class="pill" style="margin-left:4px;">10/10 CHECKS</span></div><div class="sub">${t.pattern} • ${t.closeNote}</div><div class="sub" style="color:var(--text);margin-top:4px;">📅 ${fmtTime(t.entryTime)} → ${fmtTime(t.exitTime)}</div></div><div style="text-align:right;"><span class="sig-badge ${t.win?'sig-BUY':'sig-SELL'}">${t.win?'WIN':'LOSS'}</span><div style="color:${t.win?'var(--green)':'var(--red)'};font-size:12px;font-weight:800;margin-top:6px;">${t.pnl>=0?'+':''}${t.pnl.toFixed(2)}%</div></div></div><div class="divider"></div><div class="grid-3"><div><div class="stat-label">ENTRY</div><div class="stat-val">$${fmt(t.entry)}</div></div><div><div class="stat-label">CLOSED AT</div><div class="stat-val">$${fmt(t.exitPrice)}</div></div><div><div class="stat-label">STOP / TP2</div><div class="stat-val" style="font-size:11px;">$${fmt(t.sl)} / $${fmt(t.tp2)}</div></div></div>${t.win ? "" : `<div class="loss-box"><b>REASON OF LOSS:</b> ${t.lossReason}</div>`}</div>`).join("") : `<div class="card"><div class="reason">No completed 10/10 HTF-aligned trades in the last 500 candles on ${v.tf}.</div></div>`;
-  document.getElementById("historyContent").innerHTML = `<div class="card"><div class="section-tag">FINZARO PRO TRADE • VWMA20 + VOL ROC + BREAKEVEN</div><div class="section-title">${v.symbol} (${v.tf}) • 500 Candles</div><div class="grid-3"><div><div class="stat-label">COMPLETED</div><div class="stat-val">${h.completed.length}</div></div><div><div class="stat-label">WINS / LOSSES</div><div class="stat-val"><span style="color:var(--green)">${h.wins}W</span> / <span style="color:var(--red)">${h.losses}L</span></div></div><div><div class="stat-label">WIN RATE</div><div class="stat-val" style="color:var(--gold)">${h.wr}%</div></div></div></div>${activeHtml}${listHtml}`;
-}
+  const v = state.activeVerdict; if (!v) return; const h = v.proHistory, offset = h.active ? 1 : 0;
+  const activeHtml = h.active ? `<div class="card" style="border-color:rgba(250,204,21,0.5);cursor:pointer;" onclick="jumpToTradeChart(0)"><div class="verdict-header"><div><div class="section-tag">OPEN 10/10 TRADE • TAP TO VIEW ON CHART →</div><div style="font-weight:800;font-size:16px;">${v.symbol} • ${h.active.side}</div><div class="sub">Opened: ${fmtTime(h.active.entryTime)} | ${h.active.pattern}</div></div><span class="sig-badge sig-WAIT">ACTIVE</span></div><div class="divider"></div><div class="grid-3"><div><div class="stat-label">ENTRY</div><div class="stat-val">$${fmt(h.active.entry)}</div></div><div><div class="stat-label">SL ${h.active.hitTP1?'(BE)':''}</div><div class="stat-val" style="color:var(--red)">$${fmt(h.active.hitTP1?h.active.beSl:h.active.sl)}</div></div><div><div class="stat-label">TP2</div><div class="stat-val" style="color:var(--green)">$${fmt(h.active.tp2)}</div></div></div></div>` : "";
+  const listHtml = h.completed.length ? h.completed.map((t, k) => `<div class="card" style="cursor:pointer;" onclick="jumpToTradeChart(${k + offset})"><div class="verdict-header"><div><div style="font-weight:800;font-size:15px;">${v.symbol} • ${t.side} <span class="pill" style="margin-left:4px;">📈 CHART</span></div><div class="sub">${t.pattern} • ${t.closeNote}</div><div class="sub" style="color:var(--text);margin-top:4px;">📅 ${fmtTime(t.entryTime)} → ${fmtTime(t.exitTime)}</div></div><div style="text-align:right;"><span class="sig-badge ${t.win?'sig-BUY':'sig-SELL'}">${t.win?'WIN':'LOSS'}</span><div style="color:${t.win?'var(--green)':'var(--red)'};font-size:12px;font-weight:800;margin-top:6px;">${t.pnl>=0?'+':''}${t.pnl.toFixed(2)}%</div></div></div><div class="divider"></div><div class="grid-3"><div><div class="stat-label">ENTRY</div><div class="stat-val">$${fmt(t.entry)}</div></div><div><div class="stat-label">CLOSED AT</div><div class="stat-val">$${fmt(t.exitPrice)}</div></div><div><div class="stat-label">STOP / TP2</div><div class="stat-val" style="font-size:11px;">$${fmt(t.sl)} / $${fmt(t.tp2)}</div></div></div>${t.win ? "" : `<div class="loss-box"><b>REASON OF LOSS:</b> ${t.lossReason}</div>`}</div>`).join("") : `<div class="card"><div class="reason">No completed 10/10 HTF-aligned trades in the last 500 candles on ${v.tf}.</div></div>`;
+  document.getElementById("historyContent").innerHTML = `<div class="card"><div class="section-tag">FINZARO PRO TRADE • TAP ANY TRADE FOR LIVE CHART</div><div class="section-title">${v.symbol} (${v.tf}) • 500 Candles</div><div class="grid-3"><div><div class="stat-label">COMPLETED</div><div class="stat-val">${h.completed.length}</div></div><div><div class="stat-label">WINS / LOSSES</div><div class="stat-val"><span style="color:var(--green)">${h.wins}W</span> / <span style="color:var(--red)">${h.losses}L</span></div></div><div><div class="stat-label">WIN RATE</div><div class="stat-val" style="color:var(--gold)">${h.wr}%</div></div></div></div>${activeHtml}${listHtml}`;
+                          }
 function openAuthModal(fromPaywall = false) {
   document.getElementById("authModal").classList.remove("hidden");
   document.getElementById("authModalBody").innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><div class="section-tag" style="margin:0;">FINZARO WEALTH • SIGN IN / SIGN UP</div><button class="chart-ctrl-btn" onclick="closeModal('authModal')">✕</button></div><button class="btn-outline" style="margin-bottom:12px;border-color:var(--gold);" onclick="demoGoogleLogin(${fromPaywall})">G &nbsp; Continue with Google (Test / Firebase Ready)</button><div class="sub" style="text-align:center;margin-bottom:10px;">— OR MOBILE NUMBER WITH OTP —</div><input id="phoneInput" class="input-dark" type="tel" placeholder="+91 Mobile Number (10 digits)" /><div id="otpStep" class="hidden"><input id="otpInput" class="input-dark" type="number" placeholder="Enter 6-digit OTP (Demo: 123456)" /><button class="btn-gold" onclick="verifyDemoOtp(${fromPaywall})">Verify OTP & Login</button></div><button id="sendOtpBtn" class="btn-gold" onclick="sendDemoOtp()">Send OTP</button><div class="sub" style="margin-top:10px;">Note: Demo OTP is <b>123456</b>. Connect Firebase Auth for live Google & SMS OTP.</div>`;
