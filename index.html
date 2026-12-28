@@ -773,16 +773,57 @@ function renderEdge() {
       </div>
     </div>
     <div class="card" id="lwChartCard" style="padding:12px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
         <div class="section-tag" style="margin:0;">${v.symbol} • ${v.tf} • <span id="fsPrice" style="color:var(--text);">$${fmt(adj(v.price))}</span></div>
         <div style="display:flex;gap:5px;"><button class="chart-ctrl-btn" onclick="zoomChart(1.4)">−</button><button class="chart-ctrl-btn" onclick="zoomChart(0.7)">+</button><button class="chart-ctrl-btn" onclick="resetChartZoom()">↺</button><button class="chart-ctrl-btn" id="fsBtn" style="color:var(--gold);border-color:var(--gold);" onclick="toggleChartFullscreen()">⛶ Full</button></div>
       </div>
+      <div id="setupChipsBar" style="display:flex;gap:6px;overflow-x:auto;margin-bottom:6px;"></div>
+      <div id="setupBanner" class="sub" style="margin-bottom:6px;font-size:11px;color:var(--gold);"></div>
       <div id="lwChartBox"></div>
     </div>
     <div class="card"><div class="section-tag">— EIGHT FACETS · ONE VERDICT</div><div class="section-title">Every chart, studied from eight angles.</div><canvas id="radarCanvas" height="270"></canvas></div>
     <div class="section-tag" style="margin-top:6px;">CONFLUENCE GREEN CHECKS (${v.passedCount}/${v.checks.length})</div>
     ${v.checks.map(c => `<div class="check-item"><div class="check-icon ${c.passed?'pass':'fail'}">${c.passed?'✓':'✗'}</div><div><div class="check-name">${c.name}</div><div class="check-detail">${c.detail}</div></div></div>`).join("")}`;
   drawInteractiveChart(v); connectLiveKline(v.symbol, v.tf); drawRadar(v.facets);
+}
+let chartPriceLines = [], chartSetups = [], selectedSetupIdx = -1;
+function renderSetupChips() {
+  const bar = document.getElementById("setupChipsBar"); if (!bar) return;
+  const liveBtn = `<button class="chart-ctrl-btn" style="font-size:10px;padding:3px 7px;${selectedSetupIdx===-1?'border-color:var(--gold);color:var(--gold);':''}" onclick="selectChartSetup(-1)">● Live</button>`;
+  const chips = chartSetups.map((s, i) => {
+    const isL = s.side === "BUY LONG", tag = s.win === undefined ? "OPEN" : (s.win ? "WIN" : "LOSS");
+    const col = isL ? "var(--green)" : "var(--red)", act = selectedSetupIdx === i ? "border-color:var(--gold);background:rgba(250,204,21,0.12);" : "";
+    return `<button class="chart-ctrl-btn" style="font-size:10px;padding:3px 7px;color:${col};${act}" onclick="selectChartSetup(${i})">${isL?'▲':'▼'} #${i+1} ${tag}</button>`;
+  }).join("");
+  bar.innerHTML = liveBtn + (chips || `<span class="sub" style="font-size:10px;margin:0;">No past 10/10 setups in 500 bars</span>`);
+}
+function applySetupLines(v, idx) {
+  if (!candleSeries) return;
+  chartPriceLines.forEach(l => { try { candleSeries.removePriceLine(l); } catch {} });
+  chartPriceLines = [];
+  const adj = p => p + spreadOffset, banner = document.getElementById("setupBanner");
+  const addL = (p, title, color, style = 2) => { if (p) chartPriceLines.push(candleSeries.createPriceLine({ price: adj(p), color, lineWidth: 1, lineStyle: style, axisLabelVisible: true, title })); };
+  if (idx >= 0 && chartSetups[idx]) {
+    const s = chartSetups[idx], rD = Math.abs(s.entry - s.sl), tp3 = s.side === "BUY LONG" ? s.entry + rD * 4.0 : s.entry - rD * 4.0;
+    addL(s.entry, `#${idx+1} ENTRY`, "#FACC15", 0); addL(s.sl, `#${idx+1} SL`, "#EF4444", 0);
+    addL(s.tp1, `#${idx+1} TP1`, "#22C55E", 2); addL(s.tp2, `#${idx+1} TP2`, "#22C55E", 2); addL(tp3, `#${idx+1} TP3`, "#22C55E", 2);
+    if (banner) banner.textContent = `Setup #${idx+1}: ${s.side} (${fmtTime(s.entryTime)}) • SL $${fmt(adj(s.sl))} | TP1 $${fmt(adj(s.tp1))} | TP2 $${fmt(adj(s.tp2))} | TP3 $${fmt(adj(tp3))}`;
+    const bIdx = v.candles.findIndex(c => c.t >= s.entryTime);
+    if (bIdx >= 0 && lwChart) lwChart.timeScale().setVisibleLogicalRange({ from: Math.max(0, bIdx - 20), to: Math.min(v.candles.length + 3, bIdx + 40) });
+  } else {
+    addL(v.entry, "ENTRY", "#FACC15", 0); addL(v.sl, "SL", "#EF4444", 0);
+    addL(v.tp1, "TP1", "#22C55E", 2); addL(v.tp2, "TP2", "#22C55E", 2); addL(v.tp3, "TP3", "#22C55E", 2);
+    if (v.pdh) addL(v.pdh, "PDH", "#FB7185", 1); if (v.pdl) addL(v.pdl, "PDL", "#34D399", 1);
+    if (v.liq.topAskWall) addL(v.liq.topAskWall.price, `OB ASK ${fmtUsd(v.liq.topAskWall.usd)}`, "#F87171", 3);
+    if (v.liq.topBidWall) addL(v.liq.topBidWall.price, `OB BID ${fmtUsd(v.liq.topBidWall.usd)}`, "#4ADE80", 3);
+    if (v.nearFvg) { addL(v.nearFvg.top, "FVG", "#EAB308", 3); addL(v.nearFvg.bottom, "FVG", "#EAB308", 3); }
+    if (banner) banner.textContent = "Showing Live Levels • Tap ▲/▼ icon or chip for past 3 setups";
+  }
+}
+function selectChartSetup(idx) {
+  selectedSetupIdx = idx; renderSetupChips();
+  if (state.activeVerdict) applySetupLines(state.activeVerdict, idx);
+  if (idx === -1) resetChartZoom();
 }
 function drawInteractiveChart(v) {
   const box = document.getElementById("lwChartBox"); if (!box || typeof LightweightCharts === "undefined") return;
@@ -793,14 +834,14 @@ function drawInteractiveChart(v) {
   candleSeries.setData(v.candles.map(c => ({ time: c.t, open: adj(c.o), high: adj(c.h), low: adj(c.l), close: adj(c.c) })));
   lwChart.addLineSeries({ color: "#FACC15", lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false }).setData(v.candles.map((c, i) => ({ time: c.t, value: adj(v.e10[i]) })));
   lwChart.addLineSeries({ color: "#A855F7", lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false }).setData(v.candles.map((c, i) => ({ time: c.t, value: adj(v.vw20[i]) })));
-  const addL = (p, title, color, style = 2) => { if (p) candleSeries.createPriceLine({ price: adj(p), color, lineWidth: 1, lineStyle: style, axisLabelVisible: true, title }); };
-  addL(v.entry, "ENTRY", "#FACC15", 0); addL(v.sl, "SL", "#EF4444", 0); addL(v.tp1, "TP1", "#22C55E", 2); addL(v.tp2, "TP2", "#22C55E", 2);
-  if (v.pdh) addL(v.pdh, "PDH", "#FB7185", 1); if (v.pdl) addL(v.pdl, "PDL", "#34D399", 1);
-  if (v.liq.topAskWall) addL(v.liq.topAskWall.price, `OB ASK ${fmtUsd(v.liq.topAskWall.usd)}`, "#F87171", 3);
-  if (v.liq.topBidWall) addL(v.liq.topBidWall.price, `OB BID ${fmtUsd(v.liq.topBidWall.usd)}`, "#4ADE80", 3);
-  if (v.nearFvg) { addL(v.nearFvg.top, "FVG", "#EAB308", 3); addL(v.nearFvg.bottom, "FVG", "#EAB308", 3); }
-  resetChartZoom();
-}
+  chartSetups = [v.proHistory?.active, ...(v.proHistory?.completed || [])].filter(Boolean).slice(0, 3);
+  selectedSetupIdx = -1; renderSetupChips();
+  const markers = chartSetups.map((s, idx) => ({ time: s.entryTime, position: s.side === "BUY LONG" ? "belowBar" : "aboveBar", color: s.side === "BUY LONG" ? "#22C55E" : "#EF4444", shape: s.side === "BUY LONG" ? "arrowUp" : "arrowDown", text: `${s.side === "BUY LONG" ? "L" : "S"}${idx + 1}` })).filter(m => m.time >= v.candles[0].t).sort((a, b) => a.time - b.time);
+  candleSeries.setMarkers(markers);
+  const stepSec = v.candles.length >= 2 ? (v.candles[1].t - v.candles[0].t) : 900;
+  lwChart.subscribeClick(p => { if (!p.time) return; const i = chartSetups.findIndex(s => Math.abs(s.entryTime - p.time) <= stepSec * 2); if (i !== -1) selectChartSetup(i); });
+  applySetupLines(v, -1); resetChartZoom();
+                                                                    }
 function zoomChart(factor) { if (!lwChart) return; const ts = lwChart.timeScale(), r = ts.getVisibleLogicalRange(); if (r) ts.setVisibleLogicalRange({ from: r.to - Math.min(280, Math.max(12, (r.to - r.from) * factor)), to: r.to }); }
 function resetChartZoom() { const n = state.activeVerdict ? state.activeVerdict.candles.length : 60; if (lwChart) lwChart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 60), to: n + 3 }); }
 function toggleChartFullscreen() {
