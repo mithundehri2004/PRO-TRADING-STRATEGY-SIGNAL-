@@ -58,12 +58,18 @@
     .conf-bar { margin: 12px 0 8px; font-size: 13px; font-weight: 700; color: var(--gold); }
     .reason { font-size: 13px; color: var(--muted); line-height: 1.45; }
     .divider { height: 1px; background: var(--border); margin: 12px 0; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
     .stat-label { font-size: 10px; color: var(--muted); font-weight: 700; letter-spacing: 0.4px; }
     .stat-val { font-size: 13px; font-weight: 800; margin-top: 3px; }
     .section-tag { font-size: 11px; color: var(--gold); font-weight: 800; letter-spacing: 0.8px; margin-bottom: 6px; }
     .section-title { font-size: 17px; font-weight: 800; margin-bottom: 10px; }
+    .mtf-pill {
+      background: #0E1116; border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 4px; text-align: center; cursor: pointer;
+    }
+    .mtf-pill.active { border-color: var(--gold); background: rgba(250, 204, 21, 0.1); }
     #lwChartBox { width: 100%; height: 290px; border-radius: 10px; overflow: hidden; }
     #lwChartCard.fullscreen {
       position: fixed; inset: 0; z-index: 999; margin: 0; border-radius: 0;
@@ -136,21 +142,17 @@
       <button class="icon-btn" onclick="openAccountModal()">👤</button>
     </div>
   </header>
-
   <main class="container">
     <div id="errorBanner" class="error-box hidden"></div>
-    <div id="loadingBox" class="card" style="text-align:center;color:var(--gold);font-weight:700;">Scanning 500-candle trades, HTF trend & 5000-depth OB...</div>
+    <div id="loadingBox" class="card" style="text-align:center;color:var(--gold);font-weight:700;">Scanning 4H→1H→15M→5M playbook, VWMA20 & Vol ROC...</div>
     <section id="tab-markets" class="hidden">
       <input type="text" id="marketSearch" class="input-dark" placeholder="Search crypto pairs (BTC, ETH, SOL, SUI...)" oninput="renderMarkets()" />
       <div class="section-tag">ALL BLOCKCHAIN PAIRS (BINANCE LIVE)</div>
       <div id="marketsList"></div>
     </section>
-    <section id="tab-signals" class="hidden">
-      <div class="section-tag">MULTI-COIN LIVE CONFLUENCE SCANNER</div>
-      <div id="signalsList"></div>
-    </section>
+    <section id="tab-signals" class="hidden"><div class="section-tag">MULTI-COIN LIVE CONFLUENCE SCANNER</div><div id="signalsList"></div></section>
     <section id="tab-edge">
-      <div class="section-tag" style="margin-bottom:4px;">FIN PRO SIGNAL</div>
+      <div class="section-tag" style="margin-bottom:4px;">FIN PRO SIGNAL • TOP-DOWN PLAYBOOK</div>
       <div class="tf-row" id="tfRow">
         <button class="tf-btn" onclick="setTimeframe('5m')">5m</button>
         <button class="tf-btn active" onclick="setTimeframe('15m')">15m</button>
@@ -160,9 +162,7 @@
       </div>
       <div id="edgeContent"></div>
     </section>
-    <section id="tab-prochart" class="hidden">
-      <div class="card" style="padding:10px;"><div class="section-tag" id="proChartLabel">TRADINGVIEW PRO</div><div id="tvProContainer"></div></div>
-    </section>
+    <section id="tab-prochart" class="hidden"><div class="card" style="padding:10px;"><div class="section-tag" id="proChartLabel">TRADINGVIEW PRO</div><div id="tvProContainer"></div></div></section>
     <section id="tab-scan" class="hidden">
       <div class="card">
         <div class="section-tag">01 CHART VISION</div>
@@ -179,14 +179,8 @@
     <section id="tab-history" class="hidden"><div id="historyContent"></div></section>
     <div class="disclaimer">For analysis only · not financial advice</div>
   </main>
-
-  <div id="accountModal" class="modal-bg hidden" onclick="if(event.target===this)closeModal('accountModal')">
-    <div class="modal-sheet" id="accountModalBody"></div>
-  </div>
-  <div id="authModal" class="modal-bg hidden" onclick="if(event.target===this)closeModal('authModal')">
-    <div class="modal-sheet" id="authModalBody"></div>
-  </div>
-
+  <div id="accountModal" class="modal-bg hidden" onclick="if(event.target===this)closeModal('accountModal')"><div class="modal-sheet" id="accountModalBody"></div></div>
+  <div id="authModal" class="modal-bg hidden" onclick="if(event.target===this)closeModal('authModal')"><div class="modal-sheet" id="authModalBody"></div></div>
   <nav class="bottom-nav">
     <button class="nav-btn" onclick="switchTab('markets',this)"><span class="nav-icon">📈</span>Markets</button>
     <button class="nav-btn" onclick="switchTab('signals',this)"><span class="nav-icon">⚡</span>Signals</button>
@@ -195,13 +189,14 @@
     <button class="nav-btn" onclick="switchTab('scan',this)"><span class="nav-icon">📷</span>Scan</button>
     <button class="nav-btn" onclick="switchTab('history',this)"><span class="nav-icon">🏆</span>ProTrade</button>
   </nav>
-
 <script>
 const BASE_URL = "https://data-api.binance.vision/api/v3";
+const BINANCE_MIRRORS = ["https://data-api.binance.vision/api/v3", "https://api1.binance.com/api/v3", "https://api3.binance.com/api/v3"];
 const TOP_COINS = ["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT","XRPUSDT","ADAUSDT","AVAXUSDT","LINKUSDT","DOTUSDT","NEARUSDT","ARBUSDT","OPUSDT","SUIUSDT","TONUSDT","DOGEUSDT"];
 const SUPPORT_WA = "916204633667";
-let state = { tf: "15m", symbol: "BTCUSDT", fng: 52, fngLabel: "Neutral", tickers: [], signals: [], activeVerdict: null };
-let lwChart = null, candleSeries = null, liveWs = null, lastProKey = "", tvFeed = "BINANCE", selectedPlan = "yearly";
+let state = { tf: "15m", symbol: "BTCUSDT", fng: 52, tickers: [], signals: [], activeVerdict: null };
+let lwChart = null, candleSeries = null, liveWs = null, lastProKey = "", tvFeed = "BINANCE", selectedPlan = "yearly", activeMtfTab = "15m";
+let spreadOffset = parseFloat(localStorage.getItem("fw_spread") || "0") || 0;
 let authUser = JSON.parse(localStorage.getItem("fw_user") || "null");
 let proSub = JSON.parse(localStorage.getItem("fw_pro") || '{"active":false,"plan":"FREE"}');
 
@@ -217,19 +212,31 @@ function fmtTime(sec) { return new Date(sec * 1000).toLocaleString("en-IN", { ti
 function calcSMA(vals, period) {
   const res = []; let sum = 0;
   for (let i = 0; i < vals.length; i++) {
-    sum += vals[i];
-    if (i >= period) sum -= vals[i - period];
+    sum += vals[i]; if (i >= period) sum -= vals[i - period];
     res.push(i >= period - 1 ? sum / period : sum / (i + 1));
   }
   return res;
 }
+function calcVWMA(candles, period = 20) {
+  const res = [];
+  for (let i = 0; i < candles.length; i++) {
+    const start = Math.max(0, i - period + 1);
+    let pv = 0, vSum = 0;
+    for (let j = start; j <= i; j++) { pv += candles[j].c * candles[j].v; vSum += candles[j].v; }
+    res.push(vSum > 0 ? pv / vSum : candles[i].c);
+  }
+  return res;
+}
+function calcVolROC(vols, period = 14) {
+  return vols.map((v, i) => {
+    if (i < period || vols[i - period] <= 0) return 0;
+    return ((v - vols[i - period]) / vols[i - period]) * 100;
+  });
+}
 function calcRSI(closes, period = 14) {
   if (closes.length <= period) return closes.map(() => 50);
   const res = new Array(closes.length).fill(50); let gains = 0, losses = 0;
-  for (let i = 1; i <= period; i++) {
-    const d = closes[i] - closes[i - 1];
-    if (d >= 0) gains += d; else losses += Math.abs(d);
-  }
+  for (let i = 1; i <= period; i++) { const d = closes[i] - closes[i - 1]; if (d >= 0) gains += d; else losses += Math.abs(d); }
   let avgG = gains / period, avgL = losses / period;
   res[period] = avgL === 0 ? 100 : 100 - 100 / (1 + avgG / avgL);
   for (let i = period + 1; i < closes.length; i++) {
@@ -248,9 +255,7 @@ function calcMACD(closes) {
 function calcATR(candles, period = 14) {
   if (candles.length < 2) return 0;
   const trs = [];
-  for (let i = 1; i < candles.length; i++) {
-    trs.push(Math.max(candles[i].h - candles[i].l, Math.abs(candles[i].h - candles[i - 1].c), Math.abs(candles[i].l - candles[i - 1].c)));
-  }
+  for (let i = 1; i < candles.length; i++) trs.push(Math.max(candles[i].h - candles[i].l, Math.abs(candles[i].h - candles[i - 1].c), Math.abs(candles[i].l - candles[i - 1].c)));
   const s = trs.slice(-period);
   return s.reduce((a, b) => a + b, 0) / s.length;
 }
@@ -261,32 +266,49 @@ function calcBB(closes, period = 20) {
 }
 function detectDirection(candles) {
   if (candles.length < 60) return "RANGING";
-  const closes = candles.map(x => x.c), e10 = calcEMA(closes, 10), e20 = calcEMA(closes, 20), s50 = calcSMA(closes, 50);
-  const last = closes[closes.length - 1], spread = Math.abs(e10.slice(-1)[0] - e20.slice(-1)[0]) / last;
+  const closes = candles.map(x => x.c), e10 = calcEMA(closes, 10), vw20 = calcVWMA(candles, 20), s50 = calcSMA(closes, 50);
+  const last = closes[closes.length - 1], spread = Math.abs(e10.slice(-1)[0] - vw20.slice(-1)[0]) / last;
   if (spread < 0.001) return "RANGING";
-  const sh = [], sl = [];
-  for (let i = 3; i < candles.length - 3; i++) {
-    if (candles[i].h > candles[i - 1].h && candles[i].h > candles[i - 2].h && candles[i].h > candles[i + 1].h && candles[i].h > candles[i + 2].h) sh.push(candles[i].h);
-    if (candles[i].l < candles[i - 1].l && candles[i].l < candles[i - 2].l && candles[i].l < candles[i + 1].l && candles[i].l < candles[i + 2].l) sl.push(candles[i].l);
-  }
-  const bullEma = e10.slice(-1)[0] > e20.slice(-1)[0] && last > s50.slice(-1)[0];
-  const bearEma = e10.slice(-1)[0] < e20.slice(-1)[0] && last < s50.slice(-1)[0];
-  const hhHl = sh.length >= 2 && sl.length >= 2 && sh[sh.length - 1] > sh[sh.length - 2] && sl[sl.length - 1] > sl[sl.length - 2];
-  const lhLl = sh.length >= 2 && sl.length >= 2 && sh[sh.length - 1] < sh[sh.length - 2] && sl[sl.length - 1] < sl[sl.length - 2];
-  if (bullEma && (hhHl || last > e20.slice(-1)[0])) return "UPWARD";
-  if (bearEma && (lhLl || last < e20.slice(-1)[0])) return "DOWNWARD";
-  return "RANGING";
+  const bull = e10.slice(-1)[0] > vw20.slice(-1)[0] && last > s50.slice(-1)[0];
+  const bear = e10.slice(-1)[0] < vw20.slice(-1)[0] && last < s50.slice(-1)[0];
+  return bull ? "UPWARD" : bear ? "DOWNWARD" : "RANGING";
+}
+function detectMacdDivergence(candles, macd) {
+  if (candles.length < 40) return { bullDiv: false, bearDiv: false, histSlowing: false };
+  const n = candles.length, h = macd.hist;
+  const prevLo = Math.min(...candles.slice(n - 36, n - 18).map(x => x.l)), recLo = Math.min(...candles.slice(n - 18, n).map(x => x.l));
+  const prevLoM = Math.min(...h.slice(n - 36, n - 18)), recLoM = Math.min(...h.slice(n - 18, n));
+  const bullDiv = recLo < prevLo && recLoM > prevLoM;
+  const prevHi = Math.max(...candles.slice(n - 36, n - 18).map(x => x.h)), recHi = Math.max(...candles.slice(n - 18, n).map(x => x.h));
+  const prevHiM = Math.max(...h.slice(n - 36, n - 18)), recHiM = Math.max(...h.slice(n - 18, n));
+  const bearDiv = recHi > prevHi && recHiM < prevHiM;
+  const histSlowing = Math.abs(h[n - 1]) < Math.abs(h[n - 2]) && Math.abs(h[n - 2]) < Math.abs(h[n - 3]);
+  return { bullDiv, bearDiv, histSlowing };
+}
+function detectCandlePattern(candles) {
+  if (candles.length < 4) return { name: "NONE", bull: false, bear: false };
+  const c2 = candles[candles.length - 3], c1 = candles[candles.length - 2], c = candles[candles.length - 1];
+  const r = Math.max(c.h - c.l, 1e-8), b = Math.abs(c.c - c.o), uw = c.h - Math.max(c.o, c.c), lw = Math.min(c.o, c.c) - c.l;
+  const bullEngulf = c.c > c.o && c1.c < c1.o && c.c >= c1.o && c.o <= c1.c;
+  const bearEngulf = c.c < c.o && c1.c > c1.o && c.c <= c1.o && c.o >= c1.c;
+  const hammer = lw >= b * 2.0 && uw <= r * 0.25 && b > 0;
+  const shootingStar = uw >= b * 2.0 && lw <= r * 0.25 && b > 0;
+  const morningStar = c2.c < c2.o && Math.abs(c1.c - c1.o) < Math.abs(c2.c - c2.o) * 0.45 && c.c > c.o && c.c > (c2.o + c2.c) / 2;
+  const eveningStar = c2.c > c2.o && Math.abs(c1.c - c1.o) < Math.abs(c2.c - c2.o) * 0.45 && c.c < c.o && c.c < (c2.o + c2.c) / 2;
+  if (morningStar) return { name: "Morning Star", bull: true, bear: false };
+  if (eveningStar) return { name: "Evening Star", bull: false, bear: true };
+  if (bullEngulf) return { name: "Bullish Engulfing", bull: true, bear: false };
+  if (bearEngulf) return { name: "Bearish Engulfing", bull: false, bear: true };
+  if (hammer) return { name: "Hammer", bull: true, bear: false };
+  if (shootingStar) return { name: "Shooting Star", bull: false, bear: true };
+  return { name: "NONE", bull: false, bear: false };
 }
 function detectFVGs(candles) {
   const out = [], price = candles[candles.length - 1].c, start = Math.max(2, candles.length - 50);
   for (let i = start; i < candles.length - 1; i++) {
     const c0 = candles[i - 2], c2 = candles[i];
-    if (c2.l > c0.h && !candles.slice(i + 1).some(x => x.l <= c0.h) && price >= c0.h * 0.99) {
-      out.push({ bullish: true, top: c2.l, bottom: c0.h, mid: (c2.l + c0.h) / 2 });
-    }
-    if (c2.h < c0.l && !candles.slice(i + 1).some(x => x.h >= c0.l) && price <= c0.l * 1.01) {
-      out.push({ bullish: false, top: c0.l, bottom: c2.h, mid: (c0.l + c2.h) / 2 });
-    }
+    if (c2.l > c0.h && !candles.slice(i + 1).some(x => x.l <= c0.h) && price >= c0.h * 0.99) out.push({ bullish: true, top: c2.l, bottom: c0.h, mid: (c2.l + c0.h) / 2 });
+    if (c2.h < c0.l && !candles.slice(i + 1).some(x => x.h >= c0.l) && price <= c0.l * 1.01) out.push({ bullish: false, top: c0.l, bottom: c2.h, mid: (c0.l + c2.h) / 2 });
   }
   return out;
 }
@@ -294,12 +316,8 @@ function detectOBs(candles) {
   const out = [], atr = calcATR(candles, 14), start = Math.max(3, candles.length - 60);
   for (let i = start; i < candles.length - 3; i++) {
     const c = candles[i], n1 = candles[i + 1], n2 = candles[i + 2];
-    if (c.c < c.o && (n2.c - c.h) > atr * 1.4 && n1.c > n1.o && !candles.slice(i + 2).some(x => x.c < c.l)) {
-      out.push({ bullish: true, high: c.h, low: c.l, mid: (c.h + c.l) / 2 });
-    }
-    if (c.c > c.o && (c.l - n2.c) > atr * 1.4 && n1.c < n1.o && !candles.slice(i + 2).some(x => x.c > c.h)) {
-      out.push({ bullish: false, high: c.h, low: c.l, mid: (c.h + c.l) / 2 });
-    }
+    if (c.c < c.o && (n2.c - c.h) > atr * 1.4 && n1.c > n1.o && !candles.slice(i + 2).some(x => x.c < c.l)) out.push({ bullish: true, high: c.h, low: c.l, mid: (c.h + c.l) / 2 });
+    if (c.c > c.o && (c.l - n2.c) > atr * 1.4 && n1.c < n1.o && !candles.slice(i + 2).some(x => x.c > c.h)) out.push({ bullish: false, high: c.h, low: c.l, mid: (c.h + c.l) / 2 });
   }
   return out;
 }
@@ -326,10 +344,7 @@ function analyzeLiquidityWalls(depthRes, price) {
   const topBidWall = bB ? { price: parseFloat(bB[0]), usd: bB[1] } : null, topAskWall = bA ? { price: parseFloat(bA[0]), usd: bA[1] } : null;
   const obImb = totalAsk > 0 ? totalBid / totalAsk : 1.0;
   let magnet = "BALANCED";
-  if (topBidWall && topAskWall) {
-    if (topAskWall.usd > topBidWall.usd * 1.15) magnet = "UPWARD (ASK)";
-    else if (topBidWall.usd > topAskWall.usd * 1.15) magnet = "DOWNWARD (BID)";
-  }
+  if (topBidWall && topAskWall) { if (topAskWall.usd > topBidWall.usd * 1.15) magnet = "UPWARD (ASK)"; else if (topBidWall.usd > topAskWall.usd * 1.15) magnet = "DOWNWARD (BID)"; }
   return { topBidWall, topAskWall, obImb, magnet };
 }
 function detectSwingLiquidityPools(candles, price) {
@@ -337,14 +352,8 @@ function detectSwingLiquidityPools(candles, price) {
   const band = price * 0.0035, highs = [], lows = [];
   for (let i = 3; i < candles.length - 3; i++) {
     const c = candles[i];
-    if (c.h >= candles[i - 1].h && c.h >= candles[i - 2].h && c.h >= candles[i + 1].h && c.h >= candles[i + 2].h && c.h > price * 1.002) {
-      const usd = candles.filter(x => Math.abs(x.h - c.h) <= band || (x.l <= c.h && x.h >= c.h)).reduce((s, x) => s + x.v * x.c, 0);
-      highs.push({ price: c.h, usd });
-    }
-    if (c.l <= candles[i - 1].l && c.l <= candles[i - 2].l && c.l <= candles[i + 1].l && c.l <= candles[i + 2].l && c.l < price * 0.998) {
-      const usd = candles.filter(x => Math.abs(x.l - c.l) <= band || (x.l <= c.l && x.h >= c.l)).reduce((s, x) => s + x.v * x.c, 0);
-      lows.push({ price: c.l, usd });
-    }
+    if (c.h >= candles[i - 1].h && c.h >= candles[i - 2].h && c.h >= candles[i + 1].h && c.h >= candles[i + 2].h && c.h > price * 1.002) highs.push({ price: c.h, usd: candles.filter(x => Math.abs(x.h - c.h) <= band || (x.l <= c.h && x.h >= c.h)).reduce((s, x) => s + x.v * x.c, 0) });
+    if (c.l <= candles[i - 1].l && c.l <= candles[i - 2].l && c.l <= candles[i + 1].l && c.l <= candles[i + 2].l && c.l < price * 0.998) lows.push({ price: c.l, usd: candles.filter(x => Math.abs(x.l - c.l) <= band || (x.l <= c.l && x.h >= c.l)).reduce((s, x) => s + x.v * x.c, 0) });
   }
   const swingHighPool = highs.sort((a, b) => b.usd - a.usd)[0] || null, swingLowPool = lows.sort((a, b) => b.usd - a.usd)[0] || null;
   let swingTarget = "BALANCED";
@@ -356,14 +365,11 @@ function calcDominance(candles) {
   const r10 = candles.slice(-10), r3 = candles.slice(-3); let buyUsd = 0, totUsd = 0, b3 = 0, t3 = 0;
   r10.forEach(c => { buyUsd += (c.tb || 0) * c.c; totUsd += (c.v || 0) * c.c; });
   r3.forEach(c => { b3 += (c.tb || 0); t3 += (c.v || 0); });
-  const buyerPct = totUsd > 0 ? Math.round((buyUsd / totUsd) * 100) : 50, sellerPct = 100 - buyerPct;
-  const buyer3Pct = t3 > 0 ? Math.round((b3 / t3) * 100) : 50;
+  const buyerPct = totUsd > 0 ? Math.round((buyUsd / totUsd) * 100) : 50, sellerPct = 100 - buyerPct, buyer3Pct = t3 > 0 ? Math.round((b3 / t3) * 100) : 50;
   const netUsd = buyUsd - (totUsd - buyUsd), netText = (netUsd >= 0 ? "+" : "-") + fmtUsd(Math.abs(netUsd));
   let label = "CONTESTED", color = "var(--gold)";
-  if (buyerPct >= 54) { label = "BUYERS DOMINATING"; color = "var(--green)"; }
-  else if (buyerPct <= 46) { label = "SELLERS DOMINATING"; color = "var(--red)"; }
-  else if (buyer3Pct >= 55) { label = "BUYERS SHIFTING ↑"; color = "#4ADE80"; }
-  else if (buyer3Pct <= 45) { label = "SELLERS SHIFTING ↓"; color = "#F87171"; }
+  if (buyerPct >= 54) { label = "BUYERS DOMINATING"; color = "var(--green)"; } else if (buyerPct <= 46) { label = "SELLERS DOMINATING"; color = "var(--red)"; }
+  else if (buyer3Pct >= 55) { label = "BUYERS SHIFTING ↑"; color = "#4ADE80"; } else if (buyer3Pct <= 45) { label = "SELLERS SHIFTING ↓"; color = "#F87171"; }
   return { buyerPct, sellerPct, buyer3Pct, netText, label, color };
 }
 function detectInstitutionalSweepCHoCH(candles, atr, volSma) {
@@ -388,63 +394,103 @@ function detectImpulseDisplacement(candles, atr, volSma) {
     if (c.c < c.o && c.c < priorLow && tr <= 0.45) return { bullish: false, pullEntry: c.c + body * 0.35, stop: c.h + atr * 0.5 };
   }
   return null;
-    }
-  function buildProTradeHistory(symbol, candles, htfCandles, btcCandles) {
+                                                            }
+  function evalTimeframe6(candles, pdh, pdl, role, isBullBias) {
+  if (!candles || candles.length < 40) return { score: 0, checks: [] };
+  const closes = candles.map(x => x.c), vols = candles.map(x => x.v), last = candles[candles.length - 1];
+  const e10 = calcEMA(closes, 10).slice(-1)[0], vw20 = calcVWMA(candles, 20).slice(-1)[0], vRoc = calcVolROC(vols, 14).slice(-1)[0];
+  const macd = calcMACD(closes), div = detectMacdDivergence(candles, macd), pat = detectCandlePattern(candles);
+  const atr = calcATR(candles, 14), box = candles.slice(-28, -4), hi = Math.max(...box.map(x => x.h)), lo = Math.min(...box.map(x => x.l));
+  const rec = candles.slice(-4), wPct = (last.h - last.l) > 0 ? (isBullBias ? (Math.min(last.o, last.c) - last.l) : (last.h - Math.max(last.o, last.c))) / (last.h - last.l) : 0;
+  const nearPD = (pdh && Math.abs(last.c - pdh) / last.c < 0.015) || (pdl && Math.abs(last.c - pdl) / last.c < 0.015);
+  const maOk = isBullBias ? (last.c > e10 && e10 > vw20) : (last.c < e10 && e10 < vw20);
+  const chochOk = isBullBias ? last.c > Math.max(...candles.slice(-8, -1).map(x => x.h)) : last.c < Math.min(...candles.slice(-8, -1).map(x => x.l));
+  const sweepOk = isBullBias ? rec.some(x => x.l < lo && x.c > lo) : rec.some(x => x.h > hi && x.c < hi);
+  const macdOk = isBullBias ? (macd.macdLine.slice(-1)[0] > macd.signalLine.slice(-1)[0] && macd.hist.slice(-1)[0] > 0) : (macd.macdLine.slice(-1)[0] < macd.signalLine.slice(-1)[0] && macd.hist.slice(-1)[0] < 0);
+  let checks = [];
+  if (role === "4h") {
+    checks = [
+      { n: "Major HTF Boundary Hit", d: nearPD ? "Testing PDH/PDL boundary" : "Testing 4H swing range", ok: nearPD || last.h >= hi * 0.995 || last.l <= lo * 1.005 },
+      { n: "Macro Liquidity Sweep", d: `Wick ${Math.round(wPct * 100)}% rejection`, ok: sweepOk || wPct >= 0.35 },
+      { n: "Multi-Candle Exhaustion", d: "Shrinking bodies / rejection wicks", ok: Math.abs(last.c - last.o) < atr * 0.8 || wPct >= 0.38 },
+      { n: "4H MACD Div / Slowing Hist", d: div.histSlowing ? "3-bar histogram slowing" : "Divergence check", ok: div.histSlowing || (isBullBias ? div.bullDiv : div.bearDiv) },
+      { n: "EMA 10 / VWMA 20 Mean Rev", d: `Dist: ${((Math.abs(last.c - vw20) / last.c) * 100).toFixed(2)}%`, ok: Math.abs(last.c - vw20) / last.c >= 0.004 || maOk },
+      { n: "4H Structure Shift", d: "Full 4H body close shift", ok: chochOk || maOk }
+    ];
+  } else if (role === "1h") {
+    checks = [
+      { n: "PDH / PDL / 1H Zone Tested", d: nearPD ? "PDH/PDL touched" : "1H swing extreme", ok: nearPD || sweepOk },
+      { n: "MACD Divergence Present", d: isBullBias ? (div.bullDiv ? "Bullish Div" : "No Bull Div") : (div.bearDiv ? "Bearish Div" : "No Bear Div"), ok: isBullBias ? (div.bullDiv || macdOk) : (div.bearDiv || macdOk) },
+      { n: "Exhaustion Volume Pattern", d: `Vol ROC: ${vRoc.toFixed(0)}%`, ok: vRoc > 10 || candles.slice(-3).every((x, idx, arr) => idx === 0 || x.v <= arr[idx - 1].v) },
+      { n: "1H Close Back Inside Range", d: "Sweep & reclaim confirmed", ok: sweepOk || (isBullBias ? last.c > lo : last.c < hi) },
+      { n: "1H CHoCH Confirmed", d: "Body close past 1H swing", ok: chochOk },
+      { n: "Clear 1:2+ Room to Target", d: "No blocking wall nearby", ok: Math.abs(hi - lo) > atr * 2.5 }
+    ];
+  } else if (role === "15m") {
+    checks = [
+      { n: "Liquidity Cluster Swept", d: "Order pool / range boundary", ok: sweepOk || nearPD },
+      { n: "15m Reversal Candle Pattern", d: pat.name !== "NONE" ? pat.name : "Standard candle", ok: isBullBias ? (pat.bull || last.c > last.o) : (pat.bear || last.c < last.o) },
+      { n: "Confirmed Body CHoCH", d: "Full body close beyond swing", ok: chochOk },
+      { n: "MACD Line & Hist Flip", d: `Hist: ${macd.hist.slice(-1)[0].toFixed(3)}`, ok: macdOk },
+      { n: "EMA 10 / VWMA 20 Aligned", d: `EMA10: ${fmt(e10)} | VWMA20: ${fmt(vw20)}`, ok: maOk },
+      { n: "Volume ROC Fakeout Filter", d: `Vol ROC(14): ${vRoc.toFixed(0)}%`, ok: vRoc > -50 }
+    ];
+  } else {
+    checks = [
+      { n: "HTF Zone Alignment", d: "Touching 15m/1h/PDH-PDL", ok: nearPD || sweepOk || maOk },
+      { n: "Liquidity Sweep Wick (40%+)", d: `Wick: ${Math.round(wPct * 100)}%`, ok: wPct >= 0.38 || sweepOk },
+      { n: "Micro 5m CHoCH (Body)", d: "5m body breaks minor swing", ok: chochOk },
+      { n: "EMA 10 & VWMA 20 Flip", d: `EMA10 ${isBullBias ? '>' : '<'} VWMA20`, ok: maOk },
+      { n: "Volume ROC Expansion (> 0)", d: `Vol ROC(14): ${vRoc.toFixed(0)}%`, ok: vRoc > 0 },
+      { n: "Retest Rejection Trigger", d: pat.name !== "NONE" ? pat.name : "EMA/FVG retest close", ok: isBullBias ? (last.c > last.o && last.l <= e10 * 1.003) : (last.c < last.o && last.h >= e10 * 0.997) }
+    ];
+  }
+  return { score: checks.filter(x => x.ok).length, checks };
+}
+function buildProTradeHistory(symbol, candles, htfCandles, btcCandles) {
   if (candles.length < 100) return { completed: [], active: null, wins: 0, losses: 0, wr: 0 };
   const closes = candles.map(x => x.c), vols = candles.map(x => x.v);
-  const e10 = calcEMA(closes, 10), e20 = calcEMA(closes, 20), s50 = calcSMA(closes, 50);
-  const rsi = calcRSI(closes, 14), macd = calcMACD(closes), vSma = calcSMA(vols, 20);
-  const htfC = (htfCandles || []).map(x => x.c), hE10 = calcEMA(htfC, 10), hE20 = calcEMA(htfC, 20), hS50 = calcSMA(htfC, 50);
+  const e10 = calcEMA(closes, 10), vw20 = calcVWMA(candles, 20), s50 = calcSMA(closes, 50);
+  const rsi = calcRSI(closes, 14), macd = calcMACD(closes), vSma = calcSMA(vols, 20), vRoc = calcVolROC(vols, 14);
+  const htfC = (htfCandles || []).map(x => x.c), hE10 = calcEMA(htfC, 10), hVw20 = calcVWMA(htfCandles || [], 20), hS50 = calcSMA(htfC, 50);
   const btcDirMap = {};
   if (btcCandles && btcCandles.length >= 60) {
-    const bc = btcCandles.map(x => x.c), be10 = calcEMA(bc, 10), be20 = calcEMA(bc, 20), bs50 = calcSMA(bc, 50);
-    btcCandles.forEach((b, idx) => { btcDirMap[b.t] = (be10[idx] > be20[idx] && bc[idx] > bs50[idx]) ? "UPWARD" : (be10[idx] < be20[idx] && bc[idx] < bs50[idx]) ? "DOWNWARD" : "RANGING"; });
+    const bc = btcCandles.map(x => x.c), be10 = calcEMA(bc, 10), bVw20 = calcVWMA(btcCandles, 20), bs50 = calcSMA(bc, 50);
+    btcCandles.forEach((b, idx) => { btcDirMap[b.t] = (be10[idx] > bVw20[idx] && bc[idx] > bs50[idx]) ? "UPWARD" : (be10[idx] < bVw20[idx] && bc[idx] < bs50[idx]) ? "DOWNWARD" : "RANGING"; });
   }
   const completed = []; let active = null, hPtr = 0;
   for (let i = 60; i < candles.length - 1; i++) {
-    const c = candles[i], tr = c.v > 0 ? c.tb / c.v : 0.5, spread = Math.abs(e10[i] - e20[i]) / c.c;
+    const c = candles[i], tr = c.v > 0 ? c.tb / c.v : 0.5, spread = Math.abs(e10[i] - vw20[i]) / c.c;
     while (htfCandles && hPtr + 1 < htfCandles.length && htfCandles[hPtr + 1].t <= c.t) hPtr++;
     let htfDir = "RANGING";
     if (htfCandles && hPtr >= 50) {
-      if (hE10[hPtr] > hE20[hPtr] && htfC[hPtr] > hS50[hPtr]) htfDir = "UPWARD";
-      else if (hE10[hPtr] < hE20[hPtr] && htfC[hPtr] < hS50[hPtr]) htfDir = "DOWNWARD";
+      if (hE10[hPtr] > hVw20[hPtr] && htfC[hPtr] > hS50[hPtr]) htfDir = "UPWARD";
+      else if (hE10[hPtr] < hVw20[hPtr] && htfC[hPtr] < hS50[hPtr]) htfDir = "DOWNWARD";
     }
-    const ltfDir = (e10[i] > e20[i] && c.c > s50[i] && spread >= 0.0012) ? "UPWARD" : (e10[i] < e20[i] && c.c < s50[i] && spread >= 0.0012) ? "DOWNWARD" : "RANGING";
-    const dir = (ltfDir !== "RANGING" && ltfDir === htfDir) ? ltfDir : "RANGING";
-    const isBull = dir === "UPWARD", isBear = dir === "DOWNWARD";
-    let atr = 0;
-    for (let k = i - 13; k <= i; k++) atr += Math.max(candles[k].h - candles[k].l, Math.abs(candles[k].h - candles[k - 1].c), Math.abs(candles[k].l - candles[k - 1].c));
+    const ltfDir = (e10[i] > vw20[i] && c.c > s50[i] && spread >= 0.0012) ? "UPWARD" : (e10[i] < vw20[i] && c.c < s50[i] && spread >= 0.0012) ? "DOWNWARD" : "RANGING";
+    const dir = (ltfDir !== "RANGING" && ltfDir === htfDir) ? ltfDir : "RANGING", isBull = dir === "UPWARD", isBear = dir === "DOWNWARD";
+    let atr = 0; for (let k = i - 13; k <= i; k++) atr += Math.max(candles[k].h - candles[k].l, Math.abs(candles[k].h - candles[k - 1].c), Math.abs(candles[k].l - candles[k - 1].c));
     atr /= 14;
     const btcD = btcDirMap[c.t] || "RANGING", box = candles.slice(i - 27, i - 3), res = Math.max(...box.map(x => x.h)), sup = Math.min(...box.map(x => x.l)), rec = candles.slice(i - 3, i + 1);
     const hasStruct = isBull ? rec.some(x => (x.c > res && x.v > vSma[i] * 1.15) || (x.l < sup && x.c > sup)) : isBear ? rec.some(x => (x.c < sup && x.v > vSma[i] * 1.15) || (x.h > res && x.c < res)) : false;
     const bodyPct = (c.h - c.l) > 0 ? Math.abs(c.c - c.o) / (c.h - c.l) : 0;
     let hasSmc = false, pattern = "FVG / OB", zoneEdge = isBull ? c.l : c.h;
     for (let j = i - 20; j < i - 1; j++) {
-      if (isBull && candles[j].l > candles[j - 2].h && c.l <= candles[j].l * 1.003 && c.c >= candles[j - 2].h * 0.996 && c.c > c.o && bodyPct > 0.35) {
-        hasSmc = true; pattern = "FVG RETRACEMENT"; zoneEdge = candles[j - 2].h; break;
-      }
-      if (isBear && candles[j].h < candles[j - 2].l && c.h >= candles[j].h * 0.997 && c.c <= candles[j - 2].l * 1.004 && c.c < c.o && bodyPct > 0.35) {
-        hasSmc = true; pattern = "FVG RETRACEMENT"; zoneEdge = candles[j - 2].l; break;
-      }
+      if (isBull && candles[j].l > candles[j - 2].h && c.l <= candles[j].l * 1.003 && c.c >= candles[j - 2].h * 0.996 && c.c > c.o && bodyPct > 0.35) { hasSmc = true; pattern = "FVG RETRACEMENT"; zoneEdge = candles[j - 2].h; break; }
+      if (isBear && candles[j].h < candles[j - 2].l && c.h >= candles[j].h * 0.997 && c.c <= candles[j - 2].l * 1.004 && c.c < c.o && bodyPct > 0.35) { hasSmc = true; pattern = "FVG RETRACEMENT"; zoneEdge = candles[j - 2].l; break; }
     }
     if (!hasSmc && atr > 0) {
       for (let j = i - 25; j < i - 2; j++) {
-        if (isBull && candles[j].c < candles[j].o && (candles[j + 2].c - candles[j].h) > atr * 1.3 && c.l <= candles[j].h * 1.003 && c.c >= candles[j].l * 0.996 && c.c > c.o && bodyPct > 0.35) {
-          hasSmc = true; pattern = "ORDER BLOCK"; zoneEdge = candles[j].l; break;
-        }
-        if (isBear && candles[j].c > candles[j].o && (candles[j].l - candles[j + 2].c) > atr * 1.3 && c.h >= candles[j].l * 0.997 && c.c <= candles[j].h * 1.004 && c.c < c.o && bodyPct > 0.35) {
-          hasSmc = true; pattern = "ORDER BLOCK"; zoneEdge = candles[j].h; break;
-        }
+        if (isBull && candles[j].c < candles[j].o && (candles[j + 2].c - candles[j].h) > atr * 1.3 && c.l <= candles[j].h * 1.003 && c.c >= candles[j].l * 0.996 && c.c > c.o && bodyPct > 0.35) { hasSmc = true; pattern = "ORDER BLOCK"; zoneEdge = candles[j].l; break; }
+        if (isBear && candles[j].c > candles[j].o && (candles[j].l - candles[j + 2].c) > atr * 1.3 && c.h >= candles[j].l * 0.997 && c.c <= candles[j].h * 1.004 && c.c < c.o && bodyPct > 0.35) { hasSmc = true; pattern = "ORDER BLOCK"; zoneEdge = candles[j].h; break; }
       }
     }
     const swingLo8 = Math.min(...candles.slice(i - 8, i + 1).map(x => x.l)), swingHi8 = Math.max(...candles.slice(i - 8, i + 1).map(x => x.h));
     const sl = isBull ? Math.min(zoneEdge - atr * 0.6, swingLo8 - atr * 0.4, c.c * 0.9935) : Math.max(zoneEdge + atr * 0.6, swingHi8 + atr * 0.4, c.c * 1.0065);
-    const rDist = Math.max(Math.abs(c.c - sl), c.c * 0.0065);
-    const tp1 = isBull ? c.c + rDist * 1.5 : c.c - rDist * 1.5, tp2 = isBull ? c.c + rDist * 2.5 : c.c - rDist * 2.5;
-    const all10 = dir !== "RANGING" && ((isBull && rsi[i] >= 51 && rsi[i] <= 73 && macd.macdLine[i] > macd.signalLine[i] && macd.hist[i] > 0 && tr >= 0.50) ||
+    const rDist = Math.max(Math.abs(c.c - sl), c.c * 0.0065), tp1 = isBull ? c.c + rDist * 1.5 : c.c - rDist * 1.5, tp2 = isBull ? c.c + rDist * 2.5 : c.c - rDist * 2.5;
+    const all10 = dir !== "RANGING" && vRoc[i] > -50 && ((isBull && rsi[i] >= 51 && rsi[i] <= 73 && macd.macdLine[i] > macd.signalLine[i] && macd.hist[i] > 0 && tr >= 0.50) ||
       (isBear && rsi[i] >= 27 && rsi[i] <= 49 && macd.macdLine[i] < macd.signalLine[i] && macd.hist[i] < 0 && tr <= 0.50)) &&
       vols[i] >= vSma[i] * 1.0 && (symbol.startsWith("BTC") || btcD === dir || btcD === "RANGING") && hasStruct && hasSmc && (rDist / c.c) <= 0.05;
-
     if (active) {
       let closeNow = false, exitPrice = c.c, closeNote = "";
       if (active.side === "BUY LONG") {
@@ -453,10 +499,7 @@ function detectImpulseDisplacement(candles, atr, volSma) {
           if (c.h >= active.tp1) { active.hitTP1 = true; active.beSl = active.entry; }
           if (c.h >= active.tp2) { exitPrice = active.tp2; closeNow = true; closeNote = "TP2 Target Hit (1:2.5)"; }
           else if (active.hitTP1 && c.l <= active.beSl) { exitPrice = (active.tp1 + active.entry) / 2; closeNow = true; closeNote = "TP1 Booked + Breakeven Exit"; }
-          else if (ltfDir === "DOWNWARD" && macd.hist[i] < 0) {
-            exitPrice = active.hitTP1 ? Math.max((active.tp1 + active.entry) / 2, c.c) : c.c;
-            closeNow = true; closeNote = all10 ? "Closed on Opposite 10/10 Setup" : "Closed on Trend Reversal";
-          }
+          else if (ltfDir === "DOWNWARD" && macd.hist[i] < 0) { exitPrice = active.hitTP1 ? Math.max((active.tp1 + active.entry) / 2, c.c) : c.c; closeNow = true; closeNote = all10 ? "Closed on Opposite 10/10 Setup" : "Closed on Trend Reversal"; }
         }
         active.maxFav = Math.max(active.maxFav, c.h);
       } else {
@@ -465,58 +508,45 @@ function detectImpulseDisplacement(candles, atr, volSma) {
           if (c.l <= active.tp1) { active.hitTP1 = true; active.beSl = active.entry; }
           if (c.l <= active.tp2) { exitPrice = active.tp2; closeNow = true; closeNote = "TP2 Target Hit (1:2.5)"; }
           else if (active.hitTP1 && c.h >= active.beSl) { exitPrice = (active.tp1 + active.entry) / 2; closeNow = true; closeNote = "TP1 Booked + Breakeven Exit"; }
-          else if (ltfDir === "UPWARD" && macd.hist[i] > 0) {
-            exitPrice = active.hitTP1 ? Math.min((active.tp1 + active.entry) / 2, c.c) : c.c;
-            closeNow = true; closeNote = all10 ? "Closed on Opposite 10/10 Setup" : "Closed on Trend Reversal";
-          }
+          else if (ltfDir === "UPWARD" && macd.hist[i] > 0) { exitPrice = active.hitTP1 ? Math.min((active.tp1 + active.entry) / 2, c.c) : c.c; closeNow = true; closeNote = all10 ? "Closed on Opposite 10/10 Setup" : "Closed on Trend Reversal"; }
         }
         active.minFav = Math.min(active.minFav, c.l);
       }
       if (closeNow) {
-        const pnl = active.side === "BUY LONG" ? ((exitPrice - active.entry) / active.entry) * 100 : ((active.entry - exitPrice) / active.entry) * 100;
-        const win = pnl > 0;
+        const pnl = active.side === "BUY LONG" ? ((exitPrice - active.entry) / active.entry) * 100 : ((active.entry - exitPrice) / active.entry) * 100, win = pnl > 0;
         let lossReason = "";
         if (!win) {
-          if (active.hitSL && ((active.side === "BUY LONG" && active.maxFav > active.entry + active.rDist * 0.6) || (active.side === "SELL SHORT" && active.minFav < active.entry - active.rDist * 0.6))) {
-            lossReason = "Moved over halfway to TP1, then reversed & swept Stop Loss.";
-          } else if (!symbol.startsWith("BTC") && btcD !== "RANGING" && btcD !== active.dir) {
-            lossReason = "BTC Macro trend reversed sharply against this setup.";
-          } else if (htfDir !== active.dir) {
-            lossReason = "Higher-timeframe (1H/4H) trend shifted against setup.";
-          } else if ((active.side === "BUY LONG" && tr < 0.45) || (active.side === "SELL SHORT" && tr > 0.55)) {
-            lossReason = "Institutional Taker Dominance flipped aggressively to opposite side.";
-          } else if (active.hitSL) {
-            lossReason = "FVG/OB zone failed to hold; Stop Loss hit under opposite pressure.";
-          } else {
-            lossReason = "Momentum (MACD/RSI) faded before TP1; closed on trend reversal.";
-          }
+          if (active.hitSL && ((active.side === "BUY LONG" && active.maxFav > active.entry + active.rDist * 0.6) || (active.side === "SELL SHORT" && active.minFav < active.entry - active.rDist * 0.6))) lossReason = "Moved halfway to TP1, then reversed & swept Stop Loss.";
+          else if (!symbol.startsWith("BTC") && btcD !== "RANGING" && btcD !== active.dir) lossReason = "BTC Macro trend reversed sharply against this setup.";
+          else if (htfDir !== active.dir) lossReason = "Higher-timeframe (1H/4H) trend shifted against setup.";
+          else if ((active.side === "BUY LONG" && tr < 0.45) || (active.side === "SELL SHORT" && tr > 0.55)) lossReason = "Institutional Taker Dominance flipped aggressively to opposite side.";
+          else if (active.hitSL) lossReason = "FVG/OB zone failed to hold; Stop Loss hit under opposite pressure.";
+          else lossReason = "Momentum (MACD/RSI) faded before TP1; closed on trend reversal.";
         }
         completed.push({ ...active, exitPrice, exitTime: c.t, pnl, win, lossReason, closeNote });
         active = all10 ? { side: isBull ? "BUY LONG" : "SELL SHORT", dir, pattern, entry: c.c, sl, beSl: sl, rDist, tp1, tp2, entryTime: c.t, hitTP1: false, hitSL: false, maxFav: c.c, minFav: c.c } : null;
       }
-    } else if (all10) {
-      active = { side: isBull ? "BUY LONG" : "SELL SHORT", dir, pattern, entry: c.c, sl, beSl: sl, rDist, tp1, tp2, entryTime: c.t, hitTP1: false, hitSL: false, maxFav: c.c, minFav: c.c };
-    }
+    } else if (all10) active = { side: isBull ? "BUY LONG" : "SELL SHORT", dir, pattern, entry: c.c, sl, beSl: sl, rDist, tp1, tp2, entryTime: c.t, hitTP1: false, hitSL: false, maxFav: c.c, minFav: c.c };
   }
   const wins = completed.filter(x => x.win).length;
   return { completed: completed.reverse(), active, wins, losses: completed.length - wins, wr: completed.length ? Math.round((wins / completed.length) * 100) : 0 };
-}
-function buildVerdict(symbol, tf, candles, htfCandles, btcDir, fng, liq, chg24h, btcCandles = []) {
+                           }
+  function buildVerdict(symbol, tf, candles, htfCandles, btcDir, fng, liq, chg24h, btcCandles = [], mtfData = null) {
   const closes = candles.map(x => x.c), vols = candles.map(x => x.v), price = closes[closes.length - 1];
-  const e10 = calcEMA(closes, 10), e20 = calcEMA(closes, 20), s50 = calcSMA(closes, 50), rsiArr = calcRSI(closes, 14), macd = calcMACD(closes);
-  const atr = calcATR(candles, 14), bb = calcBB(closes), volSma = calcSMA(vols, 20).pop(), dom = calcDominance(candles);
+  const e10 = calcEMA(closes, 10), vw20 = calcVWMA(candles, 20), s50 = calcSMA(closes, 50), rsiArr = calcRSI(closes, 14);
+  const macd = calcMACD(closes), atr = calcATR(candles, 14), bb = calcBB(closes), volSma = calcSMA(vols, 20).pop();
+  const vRoc = calcVolROC(vols, 14).slice(-1)[0], dom = calcDominance(candles), pat = detectCandlePattern(candles);
   const impulse = detectImpulseDisplacement(candles, atr, volSma), sweepChoch = impulse ? null : detectInstitutionalSweepCHoCH(candles, atr, volSma);
   const ltfDir = detectDirection(candles), htfDir = detectDirection(htfCandles);
-  const dir = impulse ? (impulse.bullish ? "UPWARD" : "DOWNWARD") : sweepChoch ? (sweepChoch.bullish ? "UPWARD" : "DOWNWARD") :
-              (ltfDir !== "RANGING" && ltfDir === htfDir) ? ltfDir : "RANGING";
-  const isBull = dir === "UPWARD", isBear = dir === "DOWNWARD", e10L = e10.slice(-1)[0], e20L = e20.slice(-1)[0], s50L = s50.slice(-1)[0], rsiL = rsiArr.slice(-1)[0];
-  const macdH = macd.hist.slice(-1)[0], prevMacdH = macd.hist[macd.hist.length - 2] ?? macdH, emaSpread = Math.abs(e10L - e20L) / price;
-  const emaPass = (isBull && e10L > e20L && (emaSpread >= 0.001 || !!impulse || !!sweepChoch)) || (isBear && e10L < e20L && (emaSpread >= 0.001 || !!impulse || !!sweepChoch));
+  const dir = impulse ? (impulse.bullish ? "UPWARD" : "DOWNWARD") : sweepChoch ? (sweepChoch.bullish ? "UPWARD" : "DOWNWARD") : (ltfDir !== "RANGING" && ltfDir === htfDir) ? ltfDir : "RANGING";
+  const isBull = dir === "UPWARD", isBear = dir === "DOWNWARD", e10L = e10.slice(-1)[0], vw20L = vw20.slice(-1)[0], s50L = s50.slice(-1)[0], rsiL = rsiArr.slice(-1)[0];
+  const macdH = macd.hist.slice(-1)[0], prevMacdH = macd.hist[macd.hist.length - 2] ?? macdH, emaSpread = Math.abs(e10L - vw20L) / price;
+  const emaPass = (isBull && e10L > vw20L && (emaSpread >= 0.001 || !!impulse || !!sweepChoch)) || (isBear && e10L < vw20L && (emaSpread >= 0.001 || !!impulse || !!sweepChoch));
   const maPass = (isBull && price > s50L) || (isBear && price < s50L);
   const rsiPass = impulse ? ((isBull && rsiL >= 48 && rsiL <= 80) || (isBear && rsiL >= 20 && rsiL <= 52)) : sweepChoch ? (rsiL >= 25 && rsiL <= 75) : ((isBull && rsiL >= 50 && rsiL <= 73) || (isBear && rsiL >= 27 && rsiL <= 50));
   const macdTurn = (isBull && macdH > prevMacdH) || (isBear && macdH < prevMacdH);
   const macdPass = (isBull && ((macd.macdLine.slice(-1)[0] > macd.signalLine.slice(-1)[0] && macdH > 0) || ((impulse || sweepChoch) && macdTurn))) || (isBear && ((macd.macdLine.slice(-1)[0] < macd.signalLine.slice(-1)[0] && macdH < 0) || ((impulse || sweepChoch) && macdTurn)));
-  const volRatio = volSma > 0 ? vols[vols.length - 1] / volSma : 1, volPass = volRatio >= 1.05 || candles.slice(-3).some(x => x.v > volSma * 1.25);
+  const volRatio = volSma > 0 ? vols[vols.length - 1] / volSma : 1, volPass = (volRatio >= 1.05 || candles.slice(-3).some(x => x.v > volSma * 1.25)) && vRoc > -50;
   const lastC = candles[candles.length - 1], takerRatio = lastC.v > 0 ? lastC.tb / lastC.v : 0.5;
   const flowPass = (isBull && (takerRatio > 0.51 || dom.buyerPct >= 52 || liq.obImb > 1.05)) || (isBear && (takerRatio < 0.49 || dom.sellerPct >= 52 || liq.obImb < 0.95));
   const sentPass = (isBull && fng >= 35) || (isBear && fng <= 65) || !!sweepChoch, macroPass = symbol.startsWith("BTC") || dir === btcDir || btcDir === "RANGING";
@@ -535,59 +565,79 @@ function buildVerdict(symbol, tf, candles, htfCandles, btcDir, fng, liq, chg24h,
   const riskPass = (riskDist / entry) <= 0.05, dirDetail = impulse ? "Fast Impulse BOS Override" : sweepChoch ? "Sweep + Absorption + CHoCH Reversal" : `HTF (${htfDir}) + LTF (${ltfDir}) aligned`;
   const checks = [
     { name: `Clear Market Direction (${dir})`, detail: dirDetail, passed: dir !== "RANGING" },
-    { name: "EMA(10, 20) Trend Spread", detail: `EMA10: ${fmt(e10L)} | EMA20: ${fmt(e20L)}`, passed: emaPass },
+    { name: "EMA(10) / VWMA(20) Spread", detail: `EMA10: ${fmt(e10L)} | VWMA20: ${fmt(vw20L)}`, passed: emaPass },
     { name: "Moving Average (SMA 50)", detail: `Price vs SMA50 (${fmt(s50L)})`, passed: maPass },
-    { name: "RSI(14) Momentum", detail: `RSI: ${Math.round(rsiL)}`, passed: rsiPass },
+    { name: "RSI(14) & Candle Pattern", detail: `RSI: ${Math.round(rsiL)} | ${pat.name}`, passed: rsiPass },
     { name: "MACD(12,26,9) Confirmation", detail: `Histogram: ${macdH.toFixed(4)}`, passed: macdPass },
-    { name: "Volume & Dominance Flow", detail: `${dom.label} (${dom.buyerPct}% Buy) | Vol ${volRatio.toFixed(2)}x`, passed: volPass && flowPass },
+    { name: "Volume ROC(14) & Dominance", detail: `ROC: ${vRoc.toFixed(0)}% | ${dom.buyerPct}% Buy`, passed: volPass && flowPass },
     { name: "Sentiment & BTC Macro", detail: `Fear&Greed: ${fng} | BTC: ${btcDir}`, passed: sentPass && macroPass },
     { name: "Breakout / Sweep / CHoCH", detail: structConf, passed: structPass },
     { name: "FVG / OB / Sweep Entry", detail: pattern, passed: smcPass },
     { name: "Risk Validation (R:R >= 1:2)", detail: "Structural SL + Breakeven @ TP1", passed: riskPass }
   ];
   const passedCount = checks.filter(c => c.passed).length, confidence = Math.min(98, Math.max(15, Math.round((passedCount / checks.length) * 100)));
-  const critical = dir !== "RANGING" && (emaPass || !!impulse || !!sweepChoch) && rsiPass && macdPass && riskPass && (structPass || smcPass);
+  const critical = dir !== "RANGING" && vRoc > -50 && (emaPass || !!impulse || !!sweepChoch) && rsiPass && macdPass && riskPass && (structPass || smcPass);
   let signal = "WAIT"; if (critical && passedCount >= 7 && isBull) signal = "BUY LONG"; if (critical && passedCount >= 7 && isBear) signal = "SELL SHORT";
+
+  let pdh = null, pdl = null, mtf = null, playbookStatus = "WAIT · DEVELOPING", riskPct = 0.005;
+  if (mtfData) {
+    if (mtfData.c1d && mtfData.c1d.length >= 2) { pdh = mtfData.c1d[mtfData.c1d.length - 2].h; pdl = mtfData.c1d[mtfData.c1d.length - 2].l; }
+    const biasBull = isBull || (!isBear && dom.buyerPct >= 50);
+    mtf = {
+      "4h": evalTimeframe6(mtfData.c4h, pdh, pdl, "4h", biasBull),
+      "1h": evalTimeframe6(mtfData.c1h, pdh, pdl, "1h", biasBull),
+      "15m": evalTimeframe6(mtfData.c15m, pdh, pdl, "15m", biasBull),
+      "5m": evalTimeframe6(mtfData.c5m, pdh, pdl, "5m", biasBull)
+    };
+    const activeTfKey = ["4h","1h","15m","5m"].includes(tf) ? tf : "15m";
+    const s = mtf[activeTfKey].score;
+    if (s >= 5 && dir !== "RANGING" && vRoc > -50) { playbookStatus = "A+ SETUP · EXECUTE"; riskPct = 0.0175; }
+    else if (s <= 2 || dir === "RANGING" || vRoc <= -50) { playbookStatus = "NO TRADE · SKIP"; riskPct = 0; }
+  }
   const facets = { TREND: (emaPass && maPass) ? 92 : (emaPass || impulse || sweepChoch) ? 76 : 35, MOMENTUM: (rsiPass && macdPass) ? 90 : (rsiPass || macdPass) ? 64 : 30, REGIME: bb.bw > 0.03 ? 82 : 55, RISK: riskPass ? 94 : 40, VOLUME: volPass ? 85 : 42, SENTIMENT: sentPass ? 78 : 45, FLOW: flowPass ? 84 : 48, MACRO: macroPass ? 88 : 40 };
   const missing = checks.filter(c => !c.passed).map(c => c.name).slice(0, 3).join(", "), triggerText = structPass ? `${pattern} + ${structConf}` : pattern;
-  const reasoning = signal === "WAIT" ? `Market is ${dir} on ${tf} (HTF: ${htfDir}). ${dom.label} (${dom.netText}). Waiting for: ${missing || "confluence"}.` : `${signal} confirmed via ${triggerText}. ${dom.label} (${dom.netText}).`;
-  return { symbol, tf, price, chg24h, dir, signal, confidence, passedCount, pattern, structConf, entry, sl, tp1, tp2, tp3, posSize: 10 / riskDist, liq, dom, checks, facets, reasoning, nearFvg, nearOb, candles, e10, e20, proHistory: buildProTradeHistory(symbol, candles, htfCandles, btcCandles) };
-      }
-  const BINANCE_MIRRORS = ["https://data-api.binance.vision/api/v3", "https://api1.binance.com/api/v3", "https://api3.binance.com/api/v3"];
+  const reasoning = vRoc <= -50 ? `FAKEOUT WARNING: Vol ROC(14) is ${vRoc.toFixed(0)}% (< -50). Avoid chasing; wait for retest.` :
+    signal === "WAIT" ? `Market is ${dir} on ${tf} (HTF: ${htfDir}). ${dom.label} (${dom.netText}). Waiting for: ${missing || "confluence"}.` : `${signal} confirmed via ${triggerText}. ${dom.label} (${dom.netText}).`;
+  return { symbol, tf, price, chg24h, dir, signal, confidence, passedCount, pattern, structConf, entry, sl, tp1, tp2, tp3, posSize: (1000 * riskPct) / riskDist, riskPct, playbookStatus, pdh, pdl, mtf, vRoc, patName: pat.name, liq, dom, checks, facets, reasoning, nearFvg, nearOb, candles, e10, vw20, proHistory: buildProTradeHistory(symbol, candles, htfCandles, btcCandles) };
+}
 async function fetchBinance(path) {
   let lastErr;
-  for (const base of BINANCE_MIRRORS) {
-    try {
-      const res = await fetch(`${base}${path}`);
-      if (res.ok) return await res.json();
-      lastErr = new Error(`HTTP ${res.status}`);
-    } catch (e) { lastErr = e; }
-  }
+  for (const base of BINANCE_MIRRORS) { try { const res = await fetch(`${base}${path}`); if (res.ok) return await res.json(); lastErr = new Error(`HTTP ${res.status}`); } catch (e) { lastErr = e; } }
   throw lastErr || new Error("Network unavailable");
 }
 async function fetchKlines(symbol, interval, limit = 500) {
   const data = await fetchBinance(`/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`);
   return data.map(r => ({ t: Math.floor(r[0] / 1000), o: +r[1], h: +r[2], l: +r[3], c: +r[4], v: +r[5], tb: +r[9] }));
 }
-async function analyzeOne(symbol, tf, btcCandlesOverride = null, chgOverride = 0, needDepth = true) {
+async function analyzeOne(symbol, tf, btcCandlesOverride = null, chgOverride = 0, fullScan = true) {
   const htfMap = { "5m": "15m", "15m": "1h", "1h": "4h", "4h": "1d", "1d": "1d" };
   const [candles, htfCandles, depthRes, btcCandles] = await Promise.all([
-    fetchKlines(symbol, tf, 500),
-    fetchKlines(symbol, htfMap[tf] || "1h", 180),
-    needDepth ? fetchBinance(`/depth?symbol=${symbol}&limit=1000`).catch(() => null) : Promise.resolve(null),
+    fetchKlines(symbol, tf, 500), fetchKlines(symbol, htfMap[tf] || "1h", 180),
+    fullScan ? fetchBinance(`/depth?symbol=${symbol}&limit=1000`).catch(() => null) : Promise.resolve(null),
     btcCandlesOverride ? Promise.resolve(btcCandlesOverride) : fetchKlines("BTCUSDT", tf, 500)
   ]);
+  let mtfData = null;
+  if (fullScan) {
+    const [c4h, c1h, c15m, c5m, c1d] = await Promise.all([
+      tf === "4h" ? Promise.resolve(candles) : fetchKlines(symbol, "4h", 120).catch(() => []),
+      tf === "1h" ? Promise.resolve(candles) : fetchKlines(symbol, "1h", 180).catch(() => []),
+      tf === "15m" ? Promise.resolve(candles) : fetchKlines(symbol, "15m", 180).catch(() => []),
+      tf === "5m" ? Promise.resolve(candles) : fetchKlines(symbol, "5m", 120).catch(() => []),
+      tf === "1d" ? Promise.resolve(candles) : fetchKlines(symbol, "1d", 10).catch(() => [])
+    ]);
+    mtfData = { c4h, c1h, c15m, c5m, c1d };
+  }
   const price = candles[candles.length - 1].c, btcDir = detectDirection(btcCandles);
   const liq = { ...analyzeLiquidityWalls(depthRes, price), ...detectSwingLiquidityPools(candles, price) };
-  return buildVerdict(symbol, tf, candles, htfCandles, btcDir, state.fng, liq, chgOverride, btcCandles);
+  return buildVerdict(symbol, tf, candles, htfCandles, btcDir, state.fng, liq, chgOverride, btcCandles, mtfData);
 }
-function connectLiveKline(symbol, tf) {
+  function connectLiveKline(symbol, tf) {
   if (liveWs) { liveWs.onclose = null; liveWs.close(); liveWs = null; }
   try {
     liveWs = new WebSocket(`wss://data-stream.binance.vision:443/ws/${symbol.toLowerCase()}@kline_${tf}`);
     liveWs.onmessage = (e) => {
       const msg = JSON.parse(e.data); if (!msg.k || !candleSeries) return;
-      const k = msg.k, bar = { time: Math.floor(k.t / 1000), open: +k.o, high: +k.h, low: +k.l, close: +k.c };
+      const k = msg.k, bar = { time: Math.floor(k.t / 1000), open: +k.o + spreadOffset, high: +k.h + spreadOffset, low: +k.l + spreadOffset, close: +k.c + spreadOffset };
       candleSeries.update(bar);
       const pEl = document.getElementById("livePriceSpan"); if (pEl) pEl.textContent = "$" + fmt(bar.close);
       const fEl = document.getElementById("fsPrice"); if (fEl) fEl.textContent = "$" + fmt(bar.close);
@@ -621,12 +671,16 @@ async function selectCoin(symbol) {
   document.getElementById("loadingBox").classList.remove("hidden");
   try {
     const tk = state.tickers.find(x => x.symbol === symbol);
-    state.activeVerdict = await analyzeOne(symbol, state.tf, null, tk ? parseFloat(tk.priceChangePercent) : 0);
+    state.activeVerdict = await analyzeOne(symbol, state.tf, null, tk ? parseFloat(tk.priceChangePercent) : 0, true);
     renderEdge(); renderHistory();
   } catch (e) { alert("Could not load " + symbol + ": " + e.message); }
   finally { document.getElementById("loadingBox").classList.add("hidden"); }
 }
-function setTimeframe(tf) { state.tf = tf; document.querySelectorAll(".tf-btn").forEach(b => b.classList.toggle("active", b.textContent === tf)); refreshAll(); }
+function setTimeframe(tf) {
+  state.tf = tf; if (["4h","1h","15m","5m"].includes(tf)) activeMtfTab = tf;
+  document.querySelectorAll(".tf-btn").forEach(b => b.classList.toggle("active", b.textContent === tf)); refreshAll();
+}
+function setSpreadOffset(val) { spreadOffset = parseFloat(val) || 0; localStorage.setItem("fw_spread", String(spreadOffset)); renderEdge(); }
 function renderAll() { renderMarkets(); renderSignals(); renderEdge(); renderHistory(); }
 function renderMarkets() {
   const q = (document.getElementById("marketSearch").value || "").toUpperCase();
@@ -644,119 +698,84 @@ function renderSignals() {
 function renderPaywall() {
   const promoEl = document.getElementById("promoInput"), code = (promoEl ? promoEl.value : "FIRST100").trim().toUpperCase();
   const hasDiscount = code === "FIRST100", mPrice = hasDiscount ? "$7" : "$10", yPrice = hasDiscount ? "$70" : "$100";
-  document.getElementById("edgeContent").innerHTML = `
-    <div class="card" style="border-color:rgba(250,204,21,0.5);">
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
-        <img src="logo.png" style="width:42px;height:42px;border-radius:50%;" />
-        <div><div class="section-tag" style="margin:0;">FINZARO PRO SUBSCRIPTION PLAN</div><div style="font-size:18px;font-weight:900;">Unlock FIN PRO SIGNAL</div></div>
-      </div>
-      <div class="pill" style="display:inline-block;margin-bottom:10px;">🔥 FIRST 100 USERS: UP TO 30% OFF</div>
-      <p class="reason" style="margin-bottom:14px;">Exclusive to Premium Members: Live 10/10 Buy/Sell Verdicts, Institutional Dominance Flow, 5000-Depth Liquidity Walls, Sweep+CHoCH, & Fullscreen 1s Live Chart.</p>
-      <div class="grid-2" style="margin-bottom:12px;">
-        <div class="plan-card ${selectedPlan==='monthly'?'selected':''}" onclick="selectedPlan='monthly';renderPaywall();">
-          <div class="stat-label">MONTHLY PLAN</div>
-          <div style="font-size:20px;font-weight:900;color:var(--gold);margin:4px 0;">${mPrice}<span style="font-size:11px;color:var(--muted);">/mo</span></div>
-          <div class="sub">${hasDiscount?'<s>$10</s> • 30% Off':'Standard $10/mo'}</div>
-        </div>
-        <div class="plan-card ${selectedPlan==='yearly'?'selected':''}" onclick="selectedPlan='yearly';renderPaywall();">
-          <div class="stat-label">YEARLY ($20 OFF)</div>
-          <div style="font-size:20px;font-weight:900;color:var(--gold);margin:4px 0;">${yPrice}<span style="font-size:11px;color:var(--muted);">/yr</span></div>
-          <div class="sub">${hasDiscount?'<s>$120</s> $100 → 30% Off':'$20 Discount vs $120'}</div>
-        </div>
-      </div>
-      <input id="promoInput" class="input-dark" value="${code}" placeholder="Promo code (e.g. FIRST100)" onchange="renderPaywall()" />
-      <button class="btn-gold" onclick="handleSubscribeClick()">Unlock FINZARO PRO (${selectedPlan==='yearly'?yPrice+'/yr':mPrice+'/mo'})</button>
-      <div class="sub" style="text-align:center;margin-top:8px;">${authUser ? `Signed in as ${authUser.label}` : 'Sign in with Google or Mobile OTP required'}</div>
-      <div class="divider"></div>
-      <div class="grid-2">
-        <button class="btn-outline" onclick="openAccountModal()">💬 WhatsApp Support</button>
-        <button class="btn-outline" onclick="openAccountModal()">📜 Policies & Contact</button>
-      </div>
-    </div>`;
+  document.getElementById("edgeContent").innerHTML = `<div class="card" style="border-color:rgba(250,204,21,0.5);"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;"><img src="logo.png" style="width:42px;height:42px;border-radius:50%;" /><div><div class="section-tag" style="margin:0;">FINZARO PRO SUBSCRIPTION PLAN</div><div style="font-size:18px;font-weight:900;">Unlock FIN PRO SIGNAL</div></div></div><div class="pill" style="display:inline-block;margin-bottom:10px;">🔥 FIRST 100 USERS: UP TO 30% OFF</div><p class="reason" style="margin-bottom:14px;">Exclusive to Premium Members: 4H→5M Top-Down Matrix, VWMA20, Vol ROC, PDH/PDL, Institutional Dominance, 5000-OB Walls & Fullscreen Live Chart.</p><div class="grid-2" style="margin-bottom:12px;"><div class="plan-card ${selectedPlan==='monthly'?'selected':''}" onclick="selectedPlan='monthly';renderPaywall();"><div class="stat-label">MONTHLY PLAN</div><div style="font-size:20px;font-weight:900;color:var(--gold);margin:4px 0;">${mPrice}<span style="font-size:11px;color:var(--muted);">/mo</span></div><div class="sub">${hasDiscount?'<s>$10</s> • 30% Off':'Standard $10/mo'}</div></div><div class="plan-card ${selectedPlan==='yearly'?'selected':''}" onclick="selectedPlan='yearly';renderPaywall();"><div class="stat-label">YEARLY ($20 OFF)</div><div style="font-size:20px;font-weight:900;color:var(--gold);margin:4px 0;">${yPrice}<span style="font-size:11px;color:var(--muted);">/yr</span></div><div class="sub">${hasDiscount?'<s>$120</s> $100 → 30% Off':'$20 Discount vs $120'}</div></div></div><input id="promoInput" class="input-dark" value="${code}" placeholder="Promo code (e.g. FIRST100)" onchange="renderPaywall()" /><button class="btn-gold" onclick="handleSubscribeClick()">Unlock FINZARO PRO (${selectedPlan==='yearly'?yPrice+'/yr':mPrice+'/mo'})</button><div class="sub" style="text-align:center;margin-top:8px;">${authUser ? `Signed in as ${authUser.label}` : 'Sign in with Google or Mobile OTP required'}</div><div class="divider"></div><div class="grid-2"><button class="btn-outline" onclick="openAccountModal()">💬 WhatsApp Support</button><button class="btn-outline" onclick="openAccountModal()">📜 Policies & Contact</button></div></div>`;
 }
-function handleSubscribeClick() {
-  if (!authUser) { openAuthModal(true); return; }
-  proSub = { active: true, plan: selectedPlan.toUpperCase() + " (TEST UNLOCK)" };
-  localStorage.setItem("fw_pro", JSON.stringify(proSub));
-  alert("FINZARO PRO unlocked in Test Mode!");
-  renderEdge();
+function handleSubscribeClick() { if (!authUser) { openAuthModal(true); return; } proSub = { active: true, plan: selectedPlan.toUpperCase() + " (TEST UNLOCK)" }; localStorage.setItem("fw_pro", JSON.stringify(proSub)); alert("FINZARO PRO unlocked in Test Mode!"); renderEdge(); }
+function renderMtfBox(v) {
+  if (!v.mtf) return "";
+  const list = v.mtf[activeMtfTab]?.checks || [];
+  return `<div class="divider"></div><div class="section-tag">TOP-DOWN PLAYBOOK (4H → 1H → 15M → 5M)</div>
+    <div class="grid-4" style="margin-bottom:8px;">${["4h","1h","15m","5m"].map(k => { const s = v.mtf[k].score, c = s >= 5 ? "var(--green)" : s >= 3 ? "var(--gold)" : "var(--red)"; return `<div class="mtf-pill ${activeMtfTab===k?'active':''}" onclick="activeMtfTab='${k}';renderEdge();"><div class="stat-label">${k.toUpperCase()}</div><div style="font-weight:900;color:${c};font-size:13px;">${s}/6</div></div>`; }).join("")}</div>
+    ${list.map(x => `<div style="display:flex;justify-content:space-between;font-size:11px;padding:4px 2px;border-bottom:1px solid rgba(35,40,50,0.5);"><span>${x.ok?'<b style="color:var(--green)">✓</b>':'<b style="color:var(--red)">✗</b>'} ${x.n}</span><span style="color:var(--muted);">${x.d}</span></div>`).join("")}`;
 }
 function renderEdge() {
   if (!proSub.active) { renderPaywall(); return; }
   const v = state.activeVerdict; if (!v) return;
   const cls = v.signal === "BUY LONG" ? "sig-BUY" : v.signal === "SELL SHORT" ? "sig-SELL" : "sig-WAIT";
-  const askTxt = v.liq.topAskWall ? `$${fmt(v.liq.topAskWall.price)} (${fmtUsd(v.liq.topAskWall.usd)})` : "N/A";
-  const bidTxt = v.liq.topBidWall ? `$${fmt(v.liq.topBidWall.price)} (${fmtUsd(v.liq.topBidWall.usd)})` : "N/A";
-  const sHiTxt = v.liq.swingHighPool ? `$${fmt(v.liq.swingHighPool.price)} (${fmtUsd(v.liq.swingHighPool.usd)})` : "N/A";
-  const sLoTxt = v.liq.swingLowPool ? `$${fmt(v.liq.swingLowPool.price)} (${fmtUsd(v.liq.swingLowPool.usd)})` : "N/A";
+  const pbCls = v.playbookStatus.startsWith("A+") ? "sig-BUY" : v.playbookStatus.startsWith("NO") ? "sig-SELL" : "sig-WAIT";
+  const adj = p => p + spreadOffset;
+  const askTxt = v.liq.topAskWall ? `$${fmt(adj(v.liq.topAskWall.price))} (${fmtUsd(v.liq.topAskWall.usd)})` : "N/A";
+  const bidTxt = v.liq.topBidWall ? `$${fmt(adj(v.liq.topBidWall.price))} (${fmtUsd(v.liq.topBidWall.usd)})` : "N/A";
+  const pdTxt = (v.pdh && v.pdl) ? `PDH $${fmt(adj(v.pdh))} | PDL $${fmt(adj(v.pdl))}` : "N/A";
   document.getElementById("edgeContent").innerHTML = `
     <div class="card">
       <div class="verdict-header">
-        <div><div class="sym-title">${v.symbol} • ${v.tf}</div><div class="sub">Live: <span id="livePriceSpan" style="color:var(--text);font-weight:800;">$${fmt(v.price)}</span> <span style="color:var(--green);">●</span> | Dir: ${v.dir}</div></div>
+        <div><div class="sym-title">${v.symbol} • ${v.tf}</div><div class="sub">Live: <span id="livePriceSpan" style="color:var(--text);font-weight:800;">$${fmt(adj(v.price))}</span> <span style="color:var(--green);">●</span> | ${v.dir}</div></div>
         <span class="sig-badge ${cls}">${v.signal}</span>
       </div>
-      <div class="conf-bar">Confidence Rate: ${v.confidence}% • ${v.pattern}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 6px;gap:6px;flex-wrap:wrap;">
+        <span class="sig-badge ${pbCls}" style="font-size:11px;padding:4px 9px;">${v.playbookStatus}</span>
+        <span style="font-size:11px;color:var(--gold);font-weight:800;">Conf: ${v.confidence}% • Risk: ${(v.riskPct*100).toFixed(1)}%</span>
+      </div>
       <div class="reason">${v.reasoning}</div>
       <div class="divider"></div>
       <div class="grid-3">
-        <div><div class="stat-label">ENTRY ZONE</div><div class="stat-val">$${fmt(v.entry)}</div></div>
-        <div><div class="stat-label">STOP LOSS</div><div class="stat-val" style="color:var(--red)">$${fmt(v.sl)}</div></div>
-        <div><div class="stat-label">TP1 (1:1.5)</div><div class="stat-val" style="color:var(--green)">$${fmt(v.tp1)}</div></div>
-        <div><div class="stat-label">TP2 (1:2.5)</div><div class="stat-val" style="color:var(--green)">$${fmt(v.tp2)}</div></div>
-        <div><div class="stat-label">TP3 (1:4.0)</div><div class="stat-val" style="color:var(--green)">$${fmt(v.tp3)}</div></div>
-        <div><div class="stat-label">1% RISK SIZE</div><div class="stat-val" style="color:var(--gold)">${v.posSize.toFixed(3)}</div></div>
+        <div><div class="stat-label">ENTRY ZONE</div><div class="stat-val">$${fmt(adj(v.entry))}</div></div>
+        <div><div class="stat-label">STOP LOSS</div><div class="stat-val" style="color:var(--red)">$${fmt(adj(v.sl))}</div></div>
+        <div><div class="stat-label">TP1 (1:1.5)</div><div class="stat-val" style="color:var(--green)">$${fmt(adj(v.tp1))}</div></div>
+        <div><div class="stat-label">TP2 (1:2.5)</div><div class="stat-val" style="color:var(--green)">$${fmt(adj(v.tp2))}</div></div>
+        <div><div class="stat-label">TP3 (1:4.0)</div><div class="stat-val" style="color:var(--green)">$${fmt(adj(v.tp3))}</div></div>
+        <div><div class="stat-label">RISK SIZE</div><div class="stat-val" style="color:var(--gold)">${v.posSize.toFixed(3)}</div></div>
       </div>
+      ${renderMtfBox(v)}
       <div class="divider"></div>
-      <div class="section-tag">LIVE INSTITUTIONAL DOMINANCE (10-CANDLE TAKER FLOW)</div>
-      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;margin-bottom:6px;gap:4px;">
-        <span style="color:var(--green);">BUY ${v.dom.buyerPct}%</span>
-        <span style="color:${v.dom.color};">${v.dom.label} (${v.dom.netText})</span>
-        <span style="color:var(--red);">SELL ${v.dom.sellerPct}%</span>
+      <div class="section-tag">DOMINANCE & LIQUIDITY • ${pdTxt}</div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;margin-bottom:5px;">
+        <span style="color:var(--green);">BUY ${v.dom.buyerPct}%</span><span style="color:${v.dom.color};">${v.dom.label} (${v.dom.netText})</span><span style="color:var(--red);">SELL ${v.dom.sellerPct}%</span>
       </div>
-      <div style="height:8px;width:100%;background:var(--red);border-radius:999px;overflow:hidden;margin-bottom:12px;"><div style="height:100%;width:${v.dom.buyerPct}%;background:var(--green);"></div></div>
-      <div class="section-tag">INSTITUTIONAL LIQUIDITY (5000-OB + CHART SWING POOLS)</div>
+      <div style="height:8px;width:100%;background:var(--red);border-radius:999px;overflow:hidden;margin-bottom:10px;"><div style="height:100%;width:${v.dom.buyerPct}%;background:var(--green);"></div></div>
       <div class="grid-3">
         <div><div class="stat-label">OB ASK WALL</div><div class="stat-val" style="color:var(--red);font-size:11px;">${askTxt}</div></div>
         <div><div class="stat-label">OB BID WALL</div><div class="stat-val" style="color:var(--green);font-size:11px;">${bidTxt}</div></div>
-        <div><div class="stat-label">OB MAGNET</div><div class="stat-val" style="color:var(--gold);font-size:11px;">${v.liq.magnet}</div></div>
-        <div><div class="stat-label">SWING HIGH POOL</div><div class="stat-val" style="color:#FB7185;font-size:11px;">${sHiTxt}</div></div>
-        <div><div class="stat-label">SWING LOW POOL</div><div class="stat-val" style="color:#34D399;font-size:11px;">${sLoTxt}</div></div>
-        <div><div class="stat-label">SWEEP TARGET</div><div class="stat-val" style="color:var(--gold);font-size:11px;">${v.liq.swingTarget}</div></div>
+        <div><div class="stat-label">DELTA SPREAD ($)</div><input type="number" step="any" value="${spreadOffset}" onchange="setSpreadOffset(this.value)" style="width:100%;background:#0B0D10;color:var(--gold);border:1px solid var(--border);border-radius:6px;padding:3px 6px;font-size:11px;font-weight:800;margin-top:2px;" /></div>
       </div>
     </div>
     <div class="card" id="lwChartCard" style="padding:12px;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">
-        <div class="section-tag" style="margin:0;">${v.symbol} • ${v.tf} • <span id="fsPrice" style="color:var(--text);">$${fmt(v.price)}</span></div>
-        <div style="display:flex;gap:5px;flex-shrink:0;">
-          <button class="chart-ctrl-btn" onclick="zoomChart(1.4)">−</button>
-          <button class="chart-ctrl-btn" onclick="zoomChart(0.7)">+</button>
-          <button class="chart-ctrl-btn" onclick="resetChartZoom()">↺</button>
-          <button class="chart-ctrl-btn" id="fsBtn" style="color:var(--gold);border-color:var(--gold);" onclick="toggleChartFullscreen()">⛶ Full</button>
-        </div>
+        <div class="section-tag" style="margin:0;">${v.symbol} • ${v.tf} • <span id="fsPrice" style="color:var(--text);">$${fmt(adj(v.price))}</span></div>
+        <div style="display:flex;gap:5px;"><button class="chart-ctrl-btn" onclick="zoomChart(1.4)">−</button><button class="chart-ctrl-btn" onclick="zoomChart(0.7)">+</button><button class="chart-ctrl-btn" onclick="resetChartZoom()">↺</button><button class="chart-ctrl-btn" id="fsBtn" style="color:var(--gold);border-color:var(--gold);" onclick="toggleChartFullscreen()">⛶ Full</button></div>
       </div>
       <div id="lwChartBox"></div>
     </div>
     <div class="card"><div class="section-tag">— EIGHT FACETS · ONE VERDICT</div><div class="section-title">Every chart, studied from eight angles.</div><canvas id="radarCanvas" height="270"></canvas></div>
     <div class="section-tag" style="margin-top:6px;">CONFLUENCE GREEN CHECKS (${v.passedCount}/${v.checks.length})</div>
-    ${v.checks.map(c => `<div class="check-item"><div class="check-icon ${c.passed?'pass':'fail'}">${c.passed?'✓':'✗'}</div><div><div class="check-name">${c.name}</div><div class="check-detail">${c.detail}</div></div></div>`).join("")}
-  `;
+    ${v.checks.map(c => `<div class="check-item"><div class="check-icon ${c.passed?'pass':'fail'}">${c.passed?'✓':'✗'}</div><div><div class="check-name">${c.name}</div><div class="check-detail">${c.detail}</div></div></div>`).join("")}`;
   drawInteractiveChart(v); connectLiveKline(v.symbol, v.tf); drawRadar(v.facets);
-    }
-  function drawInteractiveChart(v) {
+}
+function drawInteractiveChart(v) {
   const box = document.getElementById("lwChartBox"); if (!box || typeof LightweightCharts === "undefined") return;
   if (lwChart) { lwChart.remove(); lwChart = null; }
-  const prec = v.price >= 100 ? 2 : v.price >= 1 ? 4 : 6, minMove = 1 / Math.pow(10, prec);
+  const prec = v.price >= 100 ? 2 : v.price >= 1 ? 4 : 6, minMove = 1 / Math.pow(10, prec), adj = p => p + spreadOffset;
   lwChart = LightweightCharts.createChart(box, { width: box.clientWidth, height: 290, layout: { background: { type: "solid", color: "#14171D" }, textColor: "#94A3B8" }, grid: { vertLines: { color: "rgba(35,40,50,0.6)" }, horzLines: { color: "rgba(35,40,50,0.6)" } }, timeScale: { timeVisible: true, secondsVisible: false, borderColor: "#232832" }, rightPriceScale: { borderColor: "#232832" }, handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false }, handleScale: { pinch: true, mouseWheel: true, axisPressedMouseMove: true } });
   candleSeries = lwChart.addCandlestickSeries({ upColor: "#22C55E", downColor: "#EF4444", borderUpColor: "#22C55E", borderDownColor: "#EF4444", wickUpColor: "#22C55E", wickDownColor: "#EF4444", priceFormat: { type: "price", precision: prec, minMove } });
-  candleSeries.setData(v.candles.map(c => ({ time: c.t, open: c.o, high: c.h, low: c.l, close: c.c })));
-  lwChart.addLineSeries({ color: "#FACC15", lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false }).setData(v.candles.map((c, i) => ({ time: c.t, value: v.e10[i] })));
-  lwChart.addLineSeries({ color: "#38BDF8", lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false }).setData(v.candles.map((c, i) => ({ time: c.t, value: v.e20[i] })));
-  const addL = (p, title, color, style = 2) => { if (p) candleSeries.createPriceLine({ price: p, color, lineWidth: 1, lineStyle: style, axisLabelVisible: true, title }); };
-  addL(v.entry, "ENTRY", "#FACC15", 0); addL(v.sl, "SL", "#EF4444", 0); addL(v.tp1, "TP1", "#22C55E", 2); addL(v.tp2, "TP2", "#22C55E", 2); addL(v.tp3, "TP3", "#22C55E", 2);
+  candleSeries.setData(v.candles.map(c => ({ time: c.t, open: adj(c.o), high: adj(c.h), low: adj(c.l), close: adj(c.c) })));
+  lwChart.addLineSeries({ color: "#FACC15", lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false }).setData(v.candles.map((c, i) => ({ time: c.t, value: adj(v.e10[i]) })));
+  lwChart.addLineSeries({ color: "#A855F7", lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false }).setData(v.candles.map((c, i) => ({ time: c.t, value: adj(v.vw20[i]) })));
+  const addL = (p, title, color, style = 2) => { if (p) candleSeries.createPriceLine({ price: adj(p), color, lineWidth: 1, lineStyle: style, axisLabelVisible: true, title }); };
+  addL(v.entry, "ENTRY", "#FACC15", 0); addL(v.sl, "SL", "#EF4444", 0); addL(v.tp1, "TP1", "#22C55E", 2); addL(v.tp2, "TP2", "#22C55E", 2);
+  if (v.pdh) addL(v.pdh, "PDH", "#FB7185", 1); if (v.pdl) addL(v.pdl, "PDL", "#34D399", 1);
   if (v.liq.topAskWall) addL(v.liq.topAskWall.price, `OB ASK ${fmtUsd(v.liq.topAskWall.usd)}`, "#F87171", 3);
   if (v.liq.topBidWall) addL(v.liq.topBidWall.price, `OB BID ${fmtUsd(v.liq.topBidWall.usd)}`, "#4ADE80", 3);
-  if (v.liq.swingHighPool) addL(v.liq.swingHighPool.price, `SWING HI ${fmtUsd(v.liq.swingHighPool.usd)}`, "#FB7185", 1);
-  if (v.liq.swingLowPool) addL(v.liq.swingLowPool.price, `SWING LO ${fmtUsd(v.liq.swingLowPool.usd)}`, "#34D399", 1);
   if (v.nearFvg) { addL(v.nearFvg.top, "FVG", "#EAB308", 3); addL(v.nearFvg.bottom, "FVG", "#EAB308", 3); }
   resetChartZoom();
 }
@@ -782,19 +801,12 @@ function renderProChart(force = false) {
 function renderHistory() {
   const v = state.activeVerdict; if (!v) return; const h = v.proHistory;
   const activeHtml = h.active ? `<div class="card" style="border-color:rgba(250,204,21,0.5);"><div class="verdict-header"><div><div class="section-tag">OPEN 10/10 TRADE • HTF + BREAKEVEN PROTECTED</div><div style="font-weight:800;font-size:16px;">${v.symbol} • ${h.active.side}</div><div class="sub">Opened: ${fmtTime(h.active.entryTime)} | ${h.active.pattern}</div></div><span class="sig-badge sig-WAIT">ACTIVE</span></div><div class="divider"></div><div class="grid-3"><div><div class="stat-label">ENTRY</div><div class="stat-val">$${fmt(h.active.entry)}</div></div><div><div class="stat-label">SL ${h.active.hitTP1?'(BE)':''}</div><div class="stat-val" style="color:var(--red)">$${fmt(h.active.hitTP1?h.active.beSl:h.active.sl)}</div></div><div><div class="stat-label">TP2</div><div class="stat-val" style="color:var(--green)">$${fmt(h.active.tp2)}</div></div></div></div>` : "";
-  const listHtml = h.completed.length ? h.completed.map(t => `<div class="card"><div class="verdict-header"><div><div style="font-weight:800;font-size:15px;">${v.symbol} • ${t.side} <span class="pill" style="margin-left:4px;">10/10 CHECKS</span></div><div class="sub">${t.pattern} • ${t.closeNote}</div><div class="sub" style="color:var(--text);margin-top:4px;">📅 ${fmtTime(t.entryTime)} → ${fmtTime(t.exitTime)}</div></div><div style="text-align:right;"><span class="sig-badge ${t.win?'sig-BUY':'sig-SELL'}">${t.win?'WIN':'LOSS'}</span><div style="color:${t.win?'var(--green)':'var(--red)'};font-size:12px;font-weight:800;margin-top:6px;">${t.pnl>=0?'+':''}${t.pnl.toFixed(2)}%</div></div></div><div class="divider"></div><div class="grid-3"><div><div class="stat-label">ENTRY</div><div class="stat-val">$${fmt(t.entry)}</div></div><div><div class="stat-label">CLOSED AT</div><div class="stat-val">$${fmt(t.exitPrice)}</div></div><div><div class="stat-label">STOP / TP2</div><div class="stat-val" style="font-size:11px;">$${fmt(t.sl)} / $${fmt(t.tp2)}</div></div></div>${t.win ? "" : `<div class="loss-box"><b>REASON OF LOSS:</b> ${t.lossReason}</div>`}</div>`).join("") : `<div class="card"><div class="reason">No completed 10/10 HTF-aligned trades in the last 500 candles on ${v.tf}. Try 5m / 15m / 1h or another coin.</div></div>`;
-  document.getElementById("historyContent").innerHTML = `<div class="card"><div class="section-tag">FINZARO PRO TRADE • HTF + FVG TOUCH + BREAKEVEN</div><div class="section-title">${v.symbol} (${v.tf}) • 500 Candles</div><div class="grid-3"><div><div class="stat-label">COMPLETED</div><div class="stat-val">${h.completed.length}</div></div><div><div class="stat-label">WINS / LOSSES</div><div class="stat-val"><span style="color:var(--green)">${h.wins}W</span> / <span style="color:var(--red)">${h.losses}L</span></div></div><div><div class="stat-label">WIN RATE</div><div class="stat-val" style="color:var(--gold)">${h.wr}%</div></div></div></div>${activeHtml}${listHtml}`;
+  const listHtml = h.completed.length ? h.completed.map(t => `<div class="card"><div class="verdict-header"><div><div style="font-weight:800;font-size:15px;">${v.symbol} • ${t.side} <span class="pill" style="margin-left:4px;">10/10 CHECKS</span></div><div class="sub">${t.pattern} • ${t.closeNote}</div><div class="sub" style="color:var(--text);margin-top:4px;">📅 ${fmtTime(t.entryTime)} → ${fmtTime(t.exitTime)}</div></div><div style="text-align:right;"><span class="sig-badge ${t.win?'sig-BUY':'sig-SELL'}">${t.win?'WIN':'LOSS'}</span><div style="color:${t.win?'var(--green)':'var(--red)'};font-size:12px;font-weight:800;margin-top:6px;">${t.pnl>=0?'+':''}${t.pnl.toFixed(2)}%</div></div></div><div class="divider"></div><div class="grid-3"><div><div class="stat-label">ENTRY</div><div class="stat-val">$${fmt(t.entry)}</div></div><div><div class="stat-label">CLOSED AT</div><div class="stat-val">$${fmt(t.exitPrice)}</div></div><div><div class="stat-label">STOP / TP2</div><div class="stat-val" style="font-size:11px;">$${fmt(t.sl)} / $${fmt(t.tp2)}</div></div></div>${t.win ? "" : `<div class="loss-box"><b>REASON OF LOSS:</b> ${t.lossReason}</div>`}</div>`).join("") : `<div class="card"><div class="reason">No completed 10/10 HTF-aligned trades in the last 500 candles on ${v.tf}.</div></div>`;
+  document.getElementById("historyContent").innerHTML = `<div class="card"><div class="section-tag">FINZARO PRO TRADE • VWMA20 + VOL ROC + BREAKEVEN</div><div class="section-title">${v.symbol} (${v.tf}) • 500 Candles</div><div class="grid-3"><div><div class="stat-label">COMPLETED</div><div class="stat-val">${h.completed.length}</div></div><div><div class="stat-label">WINS / LOSSES</div><div class="stat-val"><span style="color:var(--green)">${h.wins}W</span> / <span style="color:var(--red)">${h.losses}L</span></div></div><div><div class="stat-label">WIN RATE</div><div class="stat-val" style="color:var(--gold)">${h.wr}%</div></div></div></div>${activeHtml}${listHtml}`;
 }
 function openAuthModal(fromPaywall = false) {
   document.getElementById("authModal").classList.remove("hidden");
-  document.getElementById("authModalBody").innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><div class="section-tag" style="margin:0;">FINZARO WEALTH • SIGN IN / SIGN UP</div><button class="chart-ctrl-btn" onclick="closeModal('authModal')">✕</button></div>
-    <button class="btn-outline" style="margin-bottom:12px;border-color:var(--gold);" onclick="demoGoogleLogin(${fromPaywall})">G &nbsp; Continue with Google (Test / Firebase Ready)</button>
-    <div class="sub" style="text-align:center;margin-bottom:10px;">— OR MOBILE NUMBER WITH OTP —</div>
-    <input id="phoneInput" class="input-dark" type="tel" placeholder="+91 Mobile Number (10 digits)" />
-    <div id="otpStep" class="hidden"><input id="otpInput" class="input-dark" type="number" placeholder="Enter 6-digit OTP (Demo: 123456)" /><button class="btn-gold" onclick="verifyDemoOtp(${fromPaywall})">Verify OTP & Login</button></div>
-    <button id="sendOtpBtn" class="btn-gold" onclick="sendDemoOtp()">Send OTP</button>
-    <div class="sub" style="margin-top:10px;">Note: Demo OTP is <b>123456</b>. Connect Firebase Auth for live Google OAuth & SMS OTP.</div>`;
+  document.getElementById("authModalBody").innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><div class="section-tag" style="margin:0;">FINZARO WEALTH • SIGN IN / SIGN UP</div><button class="chart-ctrl-btn" onclick="closeModal('authModal')">✕</button></div><button class="btn-outline" style="margin-bottom:12px;border-color:var(--gold);" onclick="demoGoogleLogin(${fromPaywall})">G &nbsp; Continue with Google (Test / Firebase Ready)</button><div class="sub" style="text-align:center;margin-bottom:10px;">— OR MOBILE NUMBER WITH OTP —</div><input id="phoneInput" class="input-dark" type="tel" placeholder="+91 Mobile Number (10 digits)" /><div id="otpStep" class="hidden"><input id="otpInput" class="input-dark" type="number" placeholder="Enter 6-digit OTP (Demo: 123456)" /><button class="btn-gold" onclick="verifyDemoOtp(${fromPaywall})">Verify OTP & Login</button></div><button id="sendOtpBtn" class="btn-gold" onclick="sendDemoOtp()">Send OTP</button><div class="sub" style="margin-top:10px;">Note: Demo OTP is <b>123456</b>. Connect Firebase Auth for live Google & SMS OTP.</div>`;
 }
 function demoGoogleLogin(fromPaywall) { authUser = { label: "Google User (Demo)", method: "google" }; localStorage.setItem("fw_user", JSON.stringify(authUser)); closeModal("authModal"); if (fromPaywall) handleSubscribeClick(); else openAccountModal(); }
 function sendDemoOtp() { const p = (document.getElementById("phoneInput").value || "").trim(); if (p.length < 10) return alert("Enter a valid 10-digit mobile number."); document.getElementById("otpStep").classList.remove("hidden"); document.getElementById("sendOtpBtn").classList.add("hidden"); alert("Demo OTP sent: 123456"); }
@@ -802,31 +814,7 @@ function verifyDemoOtp(fromPaywall) { if (document.getElementById("otpInput").va
 function openAccountModal() {
   document.getElementById("accountModal").classList.remove("hidden");
   const waUrl = `https://wa.me/${SUPPORT_WA}?text=Hello%20FINZARO%20WEALTH%20Support%2C%20I%20need%20help%20with%20my%20account.`;
-  document.getElementById("accountModalBody").innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><div class="section-tag" style="margin:0;">ACCOUNT • SUPPORT • POLICIES</div><button class="chart-ctrl-btn" onclick="closeModal('accountModal')">✕</button></div>
-    <div class="card">
-      <div class="stat-label">USER & MEMBERSHIP</div>
-      <div style="font-weight:800;margin:4px 0;">${authUser ? authUser.label : "Guest User"} • <span style="color:var(--gold)">${proSub.active ? proSub.plan : "FREE TIER"}</span></div>
-      <div class="grid-2" style="margin-top:10px;">
-        <button class="btn-gold" onclick="closeModal('accountModal');${authUser?'proSub={active:false,plan:\'FREE\'};localStorage.setItem(\'fw_pro\',JSON.stringify(proSub));renderEdge();':'openAuthModal(false);'}">${authUser?'Lock / Reset Plan':'Login / Sign Up'}</button>
-        <button class="btn-outline" onclick="authUser=null;proSub={active:false,plan:'FREE'};localStorage.clear();closeModal('accountModal');renderEdge();">Logout</button>
-      </div>
-    </div>
-    <div class="card">
-      <div class="section-tag">DEDICATED WHATSAPP & CONTACT US</div>
-      <a href="${waUrl}" target="_blank" style="display:block;text-align:center;background:#22C55E;color:#000;padding:12px;border-radius:12px;font-weight:800;text-decoration:none;margin-bottom:10px;">💬 WhatsApp Support (+91 6204633667)</a>
-      <div class="grid-3">
-        <a href="https://www.instagram.com/finzarowealth?evlk=MXNiN2IyZmdma2l6Mg==" target="_blank" style="text-align:center;background:#1D222B;color:#F8FAFC;border:1px solid var(--border);padding:9px 4px;border-radius:10px;font-size:11px;font-weight:700;text-decoration:none;">📸 Instagram</a>
-        <a href="https://www.facebook.com/share/1M6pcF9uZ2/" target="_blank" style="text-align:center;background:#1D222B;color:#F8FAFC;border:1px solid var(--border);padding:9px 4px;border-radius:10px;font-size:11px;font-weight:700;text-decoration:none;">📘 Facebook</a>
-        <a href="https://youtube.com/@finzarowealth?si=oY4kJJNA9VHY8SYn" target="_blank" style="text-align:center;background:#1D222B;color:#F8FAFC;border:1px solid var(--border);padding:9px 4px;border-radius:10px;font-size:11px;font-weight:700;text-decoration:none;">▶️ YouTube</a>
-      </div>
-    </div>
-    <div class="card">
-      <div class="section-tag">PRIVACY, SECURITY & REFUND POLICIES</div>
-      <p class="sub" style="margin-bottom:6px;"><b>Privacy Policy:</b> We only collect your login identifier (Google/Phone) for membership access. No trading credentials are collected or sold.</p>
-      <p class="sub" style="margin-bottom:6px;"><b>Security Policy:</b> All connections run over HTTPS/TLS. We never ask for exchange passwords, withdrawal keys, or seed phrases.</p>
-      <p class="sub"><b>Refund Policy:</b> Digital memberships ($10/mo, $100/yr) are eligible for refund review within 48 hours of first purchase via WhatsApp Support if technical access fails.</p>
-    </div>`;
+  document.getElementById("accountModalBody").innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><div class="section-tag" style="margin:0;">ACCOUNT • SUPPORT • POLICIES</div><button class="chart-ctrl-btn" onclick="closeModal('accountModal')">✕</button></div><div class="card"><div class="stat-label">USER & MEMBERSHIP</div><div style="font-weight:800;margin:4px 0;">${authUser ? authUser.label : "Guest User"} • <span style="color:var(--gold)">${proSub.active ? proSub.plan : "FREE TIER"}</span></div><div class="grid-2" style="margin-top:10px;"><button class="btn-gold" onclick="closeModal('accountModal');${authUser?'proSub={active:false,plan:\'FREE\'};localStorage.setItem(\'fw_pro\',JSON.stringify(proSub));renderEdge();':'openAuthModal(false);'}">${authUser?'Lock / Reset Plan':'Login / Sign Up'}</button><button class="btn-outline" onclick="authUser=null;proSub={active:false,plan:'FREE'};localStorage.clear();closeModal('accountModal');renderEdge();">Logout</button></div></div><div class="card"><div class="section-tag">DEDICATED WHATSAPP & CONTACT US</div><a href="${waUrl}" target="_blank" style="display:block;text-align:center;background:#22C55E;color:#000;padding:12px;border-radius:12px;font-weight:800;text-decoration:none;margin-bottom:10px;">💬 WhatsApp Support (+91 6204633667)</a><div class="grid-3"><a href="https://www.instagram.com/finzarowealth?evlk=MXNiN2IyZmdma2l6Mg==" target="_blank" style="text-align:center;background:#1D222B;color:#F8FAFC;border:1px solid var(--border);padding:9px 4px;border-radius:10px;font-size:11px;font-weight:700;text-decoration:none;">📸 Instagram</a><a href="https://www.facebook.com/share/1M6pcF9uZ2/" target="_blank" style="text-align:center;background:#1D222B;color:#F8FAFC;border:1px solid var(--border);padding:9px 4px;border-radius:10px;font-size:11px;font-weight:700;text-decoration:none;">📘 Facebook</a><a href="https://youtube.com/@finzarowealth?si=oY4kJJNA9VHY8SYn" target="_blank" style="text-align:center;background:#1D222B;color:#F8FAFC;border:1px solid var(--border);padding:9px 4px;border-radius:10px;font-size:11px;font-weight:700;text-decoration:none;">▶️ YouTube</a></div></div><div class="card"><div class="section-tag">PRIVACY, SECURITY & REFUND POLICIES</div><p class="sub" style="margin-bottom:6px;"><b>Privacy Policy:</b> We only collect your login identifier (Google/Phone) for membership access. No trading credentials are collected or sold.</p><p class="sub" style="margin-bottom:6px;"><b>Security Policy:</b> All connections run over HTTPS/TLS. We never ask for exchange passwords, withdrawal keys, or seed phrases.</p><p class="sub"><b>Refund Policy:</b> Digital memberships ($10/mo, $100/yr) are eligible for refund review within 48 hours of first purchase via WhatsApp Support if technical access fails.</p></div>`;
 }
 function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
 function drawRadar(facets) {
