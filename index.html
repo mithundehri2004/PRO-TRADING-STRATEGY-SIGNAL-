@@ -93,7 +93,7 @@
   </header>
   <main class="container">
     <div id="errorBanner" class="error-box hidden"></div>
-    <div id="loadingBox" class="card" style="text-align:center;color:var(--gold);font-weight:700;">Scanning CHoCH + MSS + FVG, BOS, Whales & 4H→5M...</div>
+    <div id="loadingBox" class="card" style="text-align:center;color:var(--gold);font-weight:700;">Scanning Order Flow, Fibo, SMC (CHoCH/MSS/BOS) & Whales...</div>
     <section id="tab-markets" class="hidden">
       <input type="text" id="marketSearch" class="input-dark" placeholder="Search crypto pairs (BTC, ETH, SOL, SUI...)" oninput="renderMarkets()" />
       <div class="section-tag">ALL BLOCKCHAIN PAIRS (BINANCE LIVE)</div>
@@ -101,7 +101,7 @@
     </section>
     <section id="tab-signals" class="hidden"><div class="section-tag">MULTI-COIN LIVE CONFLUENCE SCANNER</div><div id="signalsList"></div></section>
     <section id="tab-edge">
-      <div class="section-tag" style="margin-bottom:4px;">FIN PRO SIGNAL • SMC STRUCTURE (CHoCH/MSS/BOS)</div>
+      <div class="section-tag" style="margin-bottom:4px;">FIN PRO SIGNAL • ORDER FLOW & FIBO</div>
       <div class="tf-row" id="tfRow">
         <button class="tf-btn" onclick="setTimeframe('5m')">5m</button>
         <button class="tf-btn active" onclick="setTimeframe('15m')">15m</button>
@@ -116,7 +116,7 @@
       <div class="card">
         <div class="section-tag">01 CHART VISION</div>
         <div class="section-title">Upload TradingView / Binance Screenshot</div>
-        <p class="reason" style="margin-bottom:12px;">Preview any screenshot and cross-check against live SMC CHoCH/MSS/BOS & liquidity pools.</p>
+        <p class="reason" style="margin-bottom:12px;">Preview any screenshot and cross-check against live Order Flow, Fibo & SMC CHoCH/MSS/BOS.</p>
         <input type="file" id="chartUpload" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
         <button class="btn-gold" onclick="document.getElementById('chartUpload').click()">Upload Chart Screenshot</button>
         <div id="uploadPreviewWrap" class="hidden" style="margin-top:12px;"><img id="uploadPreview" style="width:100%;border-radius:12px;border:1px solid var(--border);" /><div id="uploadCrossCheck" class="sub" style="color:var(--green);margin-top:8px;"></div></div>
@@ -140,8 +140,8 @@ const BINANCE_MIRRORS = ["https://data-api.binance.vision/api/v3", "https://api1
 const TOP_COINS = ["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT","XRPUSDT","ADAUSDT","AVAXUSDT","LINKUSDT","DOTUSDT","NEARUSDT","ARBUSDT","OPUSDT","SUIUSDT","TONUSDT","DOGEUSDT"];
 const SUPPORT_WA = "916204633667";
 let state = { tf: "15m", symbol: "BTCUSDT", fng: 52, tickers: [], signals: [], activeVerdict: null };
-let lwChart = null, candleSeries = null, liveWs = null, lastProKey = "", tvFeed = "BINANCE", selectedPlan = "yearly", activeMtfTab = "15m";
-let prevWalls = {}, chartPriceLines = [], smcLineSeries = [], chartSetups = [], selectedSetupIdx = -1;
+let lwChart = null, candleSeries = null, volSeries = null, liveWs = null, lastProKey = "", tvFeed = "BINANCE", selectedPlan = "yearly", activeMtfTab = "15m";
+let prevWalls = {}, chartPriceLines = [], smcLineSeries = [], chartSetups = [], selectedSetupIdx = -1, showFib = true, showFlow = true;
 let spreadOffset = parseFloat(localStorage.getItem("fw_spread") || "0") || 0;
 let authUser = JSON.parse(localStorage.getItem("fw_user") || "null");
 let proSub = JSON.parse(localStorage.getItem("fw_pro") || '{"active":false,"plan":"FREE"}');
@@ -170,7 +170,12 @@ function calcVWMA(candles, period = 20) {
   return res;
 }
 function calcVolROC(vols, period = 14) {
-  return vols.map((v, i) => (i < period || vols[i - period] <= 0) ? 0 : ((v - vols[i - period]) / vols[i - period]) * 100);
+  return vols.map((v, i) => {
+    if (i < period || vols[i - period] <= 0) return 0;
+    const early = i === vols.length - 1 && i >= 2 && v < vols[i - 1] * 0.6;
+    const useV = early ? vols[i - 1] : v, ref = early ? vols[i - 1 - period] : vols[i - period];
+    return ref > 0 ? ((useV - ref) / ref) * 100 : 0;
+  });
 }
   function calcRSI(closes, period = 14) {
   if (closes.length <= period) return closes.map(() => 50);
@@ -209,35 +214,40 @@ function detectDirection(candles) {
   return (e10.slice(-1)[0] > vw20.slice(-1)[0] && last > s50.slice(-1)[0]) ? "UPWARD" : (e10.slice(-1)[0] < vw20.slice(-1)[0] && last < s50.slice(-1)[0]) ? "DOWNWARD" : "RANGING";
 }
 function detectSmcStructure(candles, atr) {
-  if (candles.length < 40 || atr <= 0) return { events: [], latest: null, mss: null, choch: null, bos: null, trend: "RANGING", mssFvg: null };
-  const look = Math.min(candles.length, 140), offset = candles.length - look, slice = candles.slice(offset), pivots = [];
-  for (let i = 2; i < slice.length - 2; i++) {
-    const c = slice[i];
-    if (c.h >= slice[i - 1].h && c.h > slice[i - 2].h && c.h >= slice[i + 1].h && c.h >= slice[i + 2].h) pivots.push({ idx: i, t: c.t, price: c.h, type: "SH" });
-    if (c.l <= slice[i - 1].l && c.l < slice[i - 2].l && c.l <= slice[i + 1].l && c.l <= slice[i + 2].l) pivots.push({ idx: i, t: c.t, price: c.l, type: "SL" });
+  if (candles.length < 45 || atr <= 0) return { events: [], latest: null, mss: null, choch: null, bos: null, trend: "RANGING", mssFvg: null };
+  const look = Math.min(candles.length, 150), offset = candles.length - look, slice = candles.slice(offset), pivots = [];
+  for (let i = 4; i < slice.length - 3; i++) {
+    const c = slice[i], lHi = Math.max(...slice.slice(i - 4, i).map(x => x.h)), rHi = Math.max(...slice.slice(i + 1, i + 4).map(x => x.h));
+    const lLo = Math.min(...slice.slice(i - 4, i).map(x => x.l)), rLo = Math.min(...slice.slice(i + 1, i + 4).map(x => x.l));
+    if (c.h > lHi && c.h >= rHi) pivots.push({ idx: i, t: c.t, price: c.h, type: "SH" });
+    if (c.l < lLo && c.l <= rLo) pivots.push({ idx: i, t: c.t, price: c.l, type: "SL" });
   }
-  let trend = slice[0].c >= slice[0].o ? "BULL" : "BEAR", lastSH = null, lastSL = null, pPtr = 0;
+  let trend = slice[20].c >= slice[0].c ? "BULL" : "BEAR", lastSH = null, lastSL = null, pPtr = 0;
   const events = [];
-  for (let i = 4; i < slice.length; i++) {
-    while (pPtr < pivots.length && pivots[pPtr].idx <= i - 2) { const p = pivots[pPtr++]; if (p.type === "SH") lastSH = p; else lastSL = p; }
+  for (let i = 6; i < slice.length; i++) {
+    while (pPtr < pivots.length && pivots[pPtr].idx <= i - 3) { const p = pivots[pPtr++]; if (p.type === "SH") lastSH = p; else lastSL = p; }
     const c = slice[i];
     if (lastSH && c.c > lastSH.price && lastSH.t < c.t) {
       const isRev = trend === "BEAR"; let fvg = null;
       for (let k = Math.max(2, i - 2); k <= Math.min(slice.length - 1, i + 1); k++) {
         if (slice[k].l > slice[k - 2].h) { fvg = { bullish: true, top: slice[k].l, bottom: slice[k - 2].h, mid: (slice[k].l + slice[k - 2].h) / 2, t: slice[k].t }; break; }
       }
-      const disp = (c.c - c.o) > (c.h - c.l) * 0.45 || (c.h - c.l) > atr * 0.9;
-      events.push({ type: isRev ? ((fvg && disp) ? "MSS+FVG" : "CHoCH") : "BOS", bullish: true, price: lastSH.price, startTime: lastSH.t, endTime: c.t, endIdx: offset + i, fvg });
-      trend = "BULL"; lastSH = null;
+      const disp = (c.c - c.o) > (c.h - c.l) * 0.48 || (c.h - c.l) > atr * 1.0;
+      if (!isRev || c.c > c.o) {
+        events.push({ type: isRev ? ((fvg && disp) ? "MSS+FVG" : "CHoCH") : "BOS", bullish: true, price: lastSH.price, startTime: lastSH.t, endTime: c.t, endIdx: offset + i, fvg });
+        trend = "BULL"; lastSH = null;
+      }
     }
     if (lastSL && c.c < lastSL.price && lastSL.t < c.t) {
       const isRev = trend === "BULL"; let fvg = null;
       for (let k = Math.max(2, i - 2); k <= Math.min(slice.length - 1, i + 1); k++) {
         if (slice[k].h < slice[k - 2].l) { fvg = { bullish: false, top: slice[k - 2].l, bottom: slice[k].h, mid: (slice[k - 2].l + slice[k].h) / 2, t: slice[k].t }; break; }
       }
-      const disp = (c.o - c.c) > (c.h - c.l) * 0.45 || (c.h - c.l) > atr * 0.9;
-      events.push({ type: isRev ? ((fvg && disp) ? "MSS+FVG" : "CHoCH") : "BOS", bullish: false, price: lastSL.price, startTime: lastSL.t, endTime: c.t, endIdx: offset + i, fvg });
-      trend = "BEAR"; lastSL = null;
+      const disp = (c.o - c.c) > (c.h - c.l) * 0.48 || (c.h - c.l) > atr * 1.0;
+      if (!isRev || c.c < c.o) {
+        events.push({ type: isRev ? ((fvg && disp) ? "MSS+FVG" : "CHoCH") : "BOS", bullish: false, price: lastSL.price, startTime: lastSL.t, endTime: c.t, endIdx: offset + i, fvg });
+        trend = "BEAR"; lastSL = null;
+      }
     }
   }
   const n = candles.length, recentEv = events.filter(e => (n - 1 - e.endIdx) <= 18);
@@ -245,6 +255,37 @@ function detectSmcStructure(candles, atr) {
   const choch = [...recentEv].reverse().find(e => e.type === "CHoCH" || e.type === "MSS+FVG") || null;
   const bos = [...recentEv].reverse().find(e => e.type === "BOS") || null;
   return { events: events.slice(-6), latest: events[events.length - 1] || null, mss, choch, bos, trend, mssFvg: mss?.fvg || null };
+}
+function calcFibLevels(candles) {
+  const s = candles.slice(-85); if (s.length < 15) return null;
+  let hi = -Infinity, lo = Infinity, hiIdx = 0, loIdx = 0;
+  s.forEach((c, i) => { if (c.h > hi) { hi = c.h; hiIdx = i; } if (c.l < lo) { lo = c.l; loIdx = i; } });
+  const rng = Math.max(hi - lo, 1e-8), isBullSwing = loIdx < hiIdx, price = candles[candles.length - 1].c;
+  const lvl = r => isBullSwing ? hi - rng * r : lo + rng * r;
+  const f382 = lvl(0.382), f500 = lvl(0.5), f618 = lvl(0.618), f786 = lvl(0.786);
+  let reaction = "MID RANGE";
+  if (Math.abs(price - f618) / price < 0.004) reaction = "0.618 GOLDEN POCKET";
+  else if (Math.abs(price - f500) / price < 0.004) reaction = "0.500 EQUILIBRIUM";
+  else if (Math.abs(price - f382) / price < 0.004) reaction = "0.382 REACTION";
+  else if (Math.abs(price - f786) / price < 0.004) reaction = "0.786 DEEP ZONE";
+  return { hi, lo, isBullSwing, f382, f500, f618, f786, reaction };
+}
+function detectCandleOrderFlow(candles, volSma) {
+  if (!candles.length || volSma <= 0) return { bars: [], markers: [], byTime: {} };
+  const bars = [], instMarks = [], byTime = {};
+  candles.forEach(c => {
+    const buyUsd = (c.tb || 0) * c.c, sellUsd = Math.max(0, ((c.v || 0) - (c.tb || 0)) * c.c), delta = buyUsd - sellUsd;
+    const buyPct = c.v > 0 ? Math.round((c.tb / c.v) * 100) : 50, rng = Math.max(c.h - c.l, 1e-8);
+    const lw = Math.min(c.o, c.c) - c.l, uw = c.h - Math.max(c.o, c.c);
+    const mmBuy = (c.v > volSma * 1.45 && buyPct >= 55) || (c.v > volSma * 1.35 && lw / rng >= 0.4 && buyPct >= 50);
+    const mmSell = (c.v > volSma * 1.45 && buyPct <= 45) || (c.v > volSma * 1.35 && uw / rng >= 0.4 && buyPct <= 50);
+    const tag = mmBuy ? "MM BUY" : mmSell ? "MM SELL" : "NORMAL";
+    const col = mmBuy ? "rgba(34,197,94,0.85)" : mmSell ? "rgba(239,68,68,0.85)" : "rgba(71,85,105,0.45)";
+    bars.push({ time: c.t, value: c.v, color: col });
+    byTime[c.t] = { buyUsd, sellUsd, delta, buyPct, tag };
+    if (mmBuy || mmSell) instMarks.push({ time: c.t, position: mmBuy ? "belowBar" : "aboveBar", color: mmBuy ? "#4ADE80" : "#FB7185", shape: "circle", text: mmBuy ? "IB" : "IS" });
+  });
+  return { bars, markers: instMarks.slice(-8), byTime };
 }
 function detectMacdDivergence(candles, macd) {
   if (candles.length < 40) return { bullDiv: false, bearDiv: false, histSlowing: false };
@@ -266,7 +307,7 @@ function detectCandlePattern(candles) {
   if (lw >= b * 2.0 && uw <= r * 0.25 && b > 0) return { name: "Hammer", bull: true, bear: false };
   if (uw >= b * 2.0 && lw <= r * 0.25 && b > 0) return { name: "Shooting Star", bull: false, bear: true };
   return { name: "NONE", bull: false, bear: false };
-                        }
+}
   function detectFVGs(candles) {
   const out = [], price = candles[candles.length - 1].c, start = Math.max(2, candles.length - 50);
   for (let i = start; i < candles.length - 1; i++) {
@@ -361,7 +402,7 @@ function detectIcebergTWAP(candles, atr, volSma) {
   if (buyB >= 8) return { label: "TWAP BUYING", color: "#4ADE80" };
   if (sellB >= 8) return { label: "TWAP SELLING", color: "#F87171" };
   return { label: "NO ICEBERG", color: "var(--muted)" };
-                        }
+}
   function analyzeWhales(trades, price) {
   if (!Array.isArray(trades) || !trades.length || !price) return { buyUsd: 0, sellUsd: 0, buyCnt: 0, sellCnt: 0, bias: "NO DATA", color: "var(--muted)" };
   const minFill = price >= 10000 ? 25000 : price >= 500 ? 15000 : 8000;
@@ -480,7 +521,7 @@ function evalTimeframe6(candles, pdh, pdl, role, isBullBias) {
     { n: "Retest Rejection Trigger", d: pat.name !== "NONE" ? pat.name : "EMA/FVG retest close", ok: isBullBias ? (last.c > last.o && last.l <= e10 * 1.003) : (last.c < last.o && last.h >= e10 * 0.997) }
   ];
   return { score: checks.filter(x => x.ok).length, checks };
-    }
+         }
   function buildProTradeHistory(symbol, candles, htfCandles, btcCandles) {
   if (candles.length < 100) return { completed: [], active: null, wins: 0, losses: 0, wr: 0 };
   const closes = candles.map(x => x.c), vols = candles.map(x => x.v);
@@ -624,12 +665,13 @@ function buildVerdict(symbol, tf, candles, htfCandles, btcDir, fng, liq, chg24h,
     if (s >= 5 && dir !== "RANGING" && vRoc > -50) { playbookStatus = "A+ SETUP · EXECUTE"; riskPct = 0.0175; }
     else if (s <= 2 || dir === "RANGING" || vRoc <= -50) { playbookStatus = "NO TRADE · SKIP"; riskPct = 0; }
   }
+  const fib = calcFibLevels(candles), orderFlow = detectCandleOrderFlow(candles, volSma);
   const facets = { TREND: (emaPass && maPass) ? 92 : (emaPass || impulse || hasRecentMss) ? 76 : 35, MOMENTUM: (rsiPass && macdPass) ? 90 : (rsiPass || macdPass) ? 64 : 30, REGIME: bb.bw > 0.03 ? 82 : 55, RISK: riskPass ? 94 : 40, VOLUME: volPass ? 85 : 42, SENTIMENT: sentPass ? 78 : 45, FLOW: flowPass ? 84 : 48, MACRO: macroPass ? 88 : 40 };
   const missing = checks.filter(c => !c.passed).map(c => c.name).slice(0, 3).join(", "), triggerText = structPass ? `${pattern} + ${structConf}` : pattern;
   const reasoning = vRoc <= -50 ? `FAKEOUT WARNING: Vol ROC(14) is ${vRoc.toFixed(0)}% (< -50). Avoid chasing; wait for retest.` :
-    signal === "WAIT" ? `Market is ${dir} on ${tf} (${structConf}). ${inst?.whales?.bias || dom.label}. Waiting for: ${missing || "confluence"}.` : `${signal} confirmed via ${triggerText}. ${inst?.whales?.bias || dom.label}.`;
-  return { symbol, tf, price, chg24h, dir, signal, confidence, passedCount, pattern, structConf, smc, entry, sl, tp1, tp2, tp3, posSize: (1000 * riskPct) / riskDist, riskPct, playbookStatus, pdh, pdl, mtf, vRoc, patName: pat.name, liq, dom, inst, checks, facets, reasoning, nearFvg, nearOb, candles, e10, vw20, proHistory: buildProTradeHistory(symbol, candles, htfCandles, btcCandles) };
-      }
+    signal === "WAIT" ? `Market is ${dir} on ${tf} (${structConf}). Fib: ${fib?.reaction || "N/A"}. Waiting for: ${missing || "confluence"}.` : `${signal} confirmed via ${triggerText}. Fib: ${fib?.reaction || "N/A"}.`;
+  return { symbol, tf, price, chg24h, dir, signal, confidence, passedCount, pattern, structConf, smc, fib, orderFlow, entry, sl, tp1, tp2, tp3, posSize: (1000 * riskPct) / riskDist, riskPct, playbookStatus, pdh, pdl, mtf, vRoc, patName: pat.name, liq, dom, inst, checks, facets, reasoning, nearFvg, nearOb, candles, e10, vw20, proHistory: buildProTradeHistory(symbol, candles, htfCandles, btcCandles) };
+                           }
   async function fetchBinance(path) {
   let lastErr;
   for (const base of BINANCE_MIRRORS) { try { const res = await fetch(`${base}${path}`); if (res.ok) return await res.json(); lastErr = new Error(`HTTP ${res.status}`); } catch (e) { lastErr = e; } }
@@ -674,6 +716,10 @@ function connectLiveKline(symbol, tf) {
       const msg = JSON.parse(e.data); if (!msg.k || !candleSeries) return;
       const k = msg.k, bar = { time: Math.floor(k.t / 1000), open: +k.o + spreadOffset, high: +k.h + spreadOffset, low: +k.l + spreadOffset, close: +k.c + spreadOffset };
       candleSeries.update(bar);
+      if (showFlow && volSeries && +k.v > 0) {
+        const bp = (+k.V / +k.v) * 100;
+        volSeries.update({ time: bar.time, value: +k.v, color: bp >= 55 ? "rgba(34,197,94,0.85)" : bp <= 45 ? "rgba(239,68,68,0.85)" : "rgba(71,85,105,0.45)" });
+      }
       const pEl = document.getElementById("livePriceSpan"); if (pEl) pEl.textContent = "$" + fmt(bar.close);
       const fEl = document.getElementById("fsPrice"); if (fEl) fEl.textContent = "$" + fmt(bar.close);
     };
@@ -730,7 +776,7 @@ function renderSignals() {
 function renderPaywall() {
   const promoEl = document.getElementById("promoInput"), code = (promoEl ? promoEl.value : "FIRST100").trim().toUpperCase();
   const hasDiscount = code === "FIRST100", mPrice = hasDiscount ? "$7" : "$10", yPrice = hasDiscount ? "$70" : "$100";
-  document.getElementById("edgeContent").innerHTML = `<div class="card" style="border-color:rgba(250,204,21,0.5);"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;"><img src="logo.png" style="width:42px;height:42px;border-radius:50%;" /><div><div class="section-tag" style="margin:0;">FINZARO PRO SUBSCRIPTION PLAN</div><div style="font-size:18px;font-weight:900;">Unlock FIN PRO SIGNAL</div></div></div><div class="pill" style="display:inline-block;margin-bottom:10px;">🔥 FIRST 100 USERS: UP TO 30% OFF</div><p class="reason" style="margin-bottom:14px;">Exclusive to Premium Members: Live CHoCH/MSS+FVG & BOS Chart Lines, Coinbase Prem, Iceberg/TWAP, Whale Tape, Hedge OI & 4H→5M Matrix.</p><div class="grid-2" style="margin-bottom:12px;"><div class="plan-card ${selectedPlan==='monthly'?'selected':''}" onclick="selectedPlan='monthly';renderPaywall();"><div class="stat-label">MONTHLY PLAN</div><div style="font-size:20px;font-weight:900;color:var(--gold);margin:4px 0;">${mPrice}<span style="font-size:11px;color:var(--muted);">/mo</span></div><div class="sub">${hasDiscount?'<s>$10</s> • 30% Off':'Standard $10/mo'}</div></div><div class="plan-card ${selectedPlan==='yearly'?'selected':''}" onclick="selectedPlan='yearly';renderPaywall();"><div class="stat-label">YEARLY ($20 OFF)</div><div style="font-size:20px;font-weight:900;color:var(--gold);margin:4px 0;">${yPrice}<span style="font-size:11px;color:var(--muted);">/yr</span></div><div class="sub">${hasDiscount?'<s>$120</s> $100 → 30% Off':'$20 Discount vs $120'}</div></div></div><input id="promoInput" class="input-dark" value="${code}" placeholder="Promo code (e.g. FIRST100)" onchange="renderPaywall()" /><button class="btn-gold" onclick="handleSubscribeClick()">Unlock FINZARO PRO (${selectedPlan==='yearly'?yPrice+'/yr':mPrice+'/mo'})</button><div class="sub" style="text-align:center;margin-top:8px;">${authUser ? `Signed in as ${authUser.label}` : 'Sign in with Google or Mobile OTP required'}</div><div class="divider"></div><div class="grid-2"><button class="btn-outline" onclick="openAccountModal()">💬 WhatsApp Support</button><button class="btn-outline" onclick="openAccountModal()">📜 Policies & Contact</button></div></div>`;
+  document.getElementById("edgeContent").innerHTML = `<div class="card" style="border-color:rgba(250,204,21,0.5);"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;"><img src="logo.png" style="width:42px;height:42px;border-radius:50%;" /><div><div class="section-tag" style="margin:0;">FINZARO PRO SUBSCRIPTION PLAN</div><div style="font-size:18px;font-weight:900;">Unlock FIN PRO SIGNAL</div></div></div><div class="pill" style="display:inline-block;margin-bottom:10px;">🔥 FIRST 100 USERS: UP TO 30% OFF</div><p class="reason" style="margin-bottom:14px;">Exclusive to Premium Members: Order Flow Book, Auto Fibonacci, Live CHoCH/MSS+FVG & BOS, Coinbase Prem, Iceberg/TWAP & 4H→5M Matrix.</p><div class="grid-2" style="margin-bottom:12px;"><div class="plan-card ${selectedPlan==='monthly'?'selected':''}" onclick="selectedPlan='monthly';renderPaywall();"><div class="stat-label">MONTHLY PLAN</div><div style="font-size:20px;font-weight:900;color:var(--gold);margin:4px 0;">${mPrice}<span style="font-size:11px;color:var(--muted);">/mo</span></div><div class="sub">${hasDiscount?'<s>$10</s> • 30% Off':'Standard $10/mo'}</div></div><div class="plan-card ${selectedPlan==='yearly'?'selected':''}" onclick="selectedPlan='yearly';renderPaywall();"><div class="stat-label">YEARLY ($20 OFF)</div><div style="font-size:20px;font-weight:900;color:var(--gold);margin:4px 0;">${yPrice}<span style="font-size:11px;color:var(--muted);">/yr</span></div><div class="sub">${hasDiscount?'<s>$120</s> $100 → 30% Off':'$20 Discount vs $120'}</div></div></div><input id="promoInput" class="input-dark" value="${code}" placeholder="Promo code (e.g. FIRST100)" onchange="renderPaywall()" /><button class="btn-gold" onclick="handleSubscribeClick()">Unlock FINZARO PRO (${selectedPlan==='yearly'?yPrice+'/yr':mPrice+'/mo'})</button><div class="sub" style="text-align:center;margin-top:8px;">${authUser ? `Signed in as ${authUser.label}` : 'Sign in with Google or Mobile OTP required'}</div><div class="divider"></div><div class="grid-2"><button class="btn-outline" onclick="openAccountModal()">💬 WhatsApp Support</button><button class="btn-outline" onclick="openAccountModal()">📜 Policies & Contact</button></div></div>`;
 }
 function handleSubscribeClick() { if (!authUser) { openAuthModal(true); return; } proSub = { active: true, plan: selectedPlan.toUpperCase() + " (TEST UNLOCK)" }; localStorage.setItem("fw_pro", JSON.stringify(proSub)); alert("FINZARO PRO unlocked in Test Mode!"); renderEdge(); }
   function renderMtfBox(v) {
@@ -806,12 +852,20 @@ function renderEdge() {
       </div>
     </div>
     <div class="card" id="lwChartCard" style="padding:12px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:6px;flex-wrap:wrap;">
         <div class="section-tag" style="margin:0;">${v.symbol} • ${v.tf} • <span id="fsPrice" style="color:var(--text);">$${fmt(adj(v.price))}</span></div>
-        <div style="display:flex;gap:5px;"><button class="chart-ctrl-btn" onclick="zoomChart(1.4)">−</button><button class="chart-ctrl-btn" onclick="zoomChart(0.7)">+</button><button class="chart-ctrl-btn" onclick="resetChartZoom()">↺</button><button class="chart-ctrl-btn" id="fsBtn" style="color:var(--gold);border-color:var(--gold);" onclick="toggleChartFullscreen()">⛶ Full</button></div>
+        <div style="display:flex;gap:4px;">
+          <button class="chart-ctrl-btn" id="fibBtn" style="font-size:10px;padding:4px 6px;" onclick="toggleChartOpt('fib')">📐 Fib</button>
+          <button class="chart-ctrl-btn" id="flowBtn" style="font-size:10px;padding:4px 6px;" onclick="toggleChartOpt('flow')">📊 Flow</button>
+          <button class="chart-ctrl-btn" onclick="zoomChart(1.4)">−</button>
+          <button class="chart-ctrl-btn" onclick="zoomChart(0.7)">+</button>
+          <button class="chart-ctrl-btn" onclick="resetChartZoom()">↺</button>
+          <button class="chart-ctrl-btn" id="fsBtn" style="color:var(--gold);border-color:var(--gold);" onclick="toggleChartFullscreen()">⛶</button>
+        </div>
       </div>
-      <div id="setupChipsBar" style="display:flex;gap:6px;overflow-x:auto;margin-bottom:6px;"></div>
-      <div id="setupBanner" class="sub" style="margin-bottom:6px;font-size:11px;color:var(--gold);"></div>
+      <div id="setupChipsBar" style="display:flex;gap:6px;overflow-x:auto;margin-bottom:5px;"></div>
+      <div id="setupBanner" class="sub" style="margin-bottom:4px;font-size:11px;color:var(--gold);"></div>
+      <div id="flowBanner" class="sub" style="margin-bottom:6px;font-size:10px;color:var(--muted);">Tap any candle for Order Flow (Buy$ vs Sell$) • Fib: ${v.fib?.reaction || "N/A"}</div>
       <div id="lwChartBox"></div>
     </div>
     <div class="card"><div class="section-tag">— EIGHT FACETS · ONE VERDICT</div><div class="section-title">Every chart, studied from eight angles.</div><canvas id="radarCanvas" height="270"></canvas></div>
@@ -819,6 +873,7 @@ function renderEdge() {
     ${v.checks.map(c => `<div class="check-item"><div class="check-icon ${c.passed?'pass':'fail'}">${c.passed?'✓':'✗'}</div><div><div class="check-name">${c.name}</div><div class="check-detail">${c.detail}</div></div></div>`).join("")}`;
   drawInteractiveChart(v); connectLiveKline(v.symbol, v.tf); drawRadar(v.facets);
 }
+function toggleChartOpt(which) { if (which === "fib") showFib = !showFib; else showFlow = !showFlow; if (state.activeVerdict) drawInteractiveChart(state.activeVerdict); }
 function renderSetupChips() {
   const bar = document.getElementById("setupChipsBar"); if (!bar) return;
   const liveBtn = `<button class="chart-ctrl-btn" style="font-size:10px;padding:3px 7px;${selectedSetupIdx===-1?'border-color:var(--gold);color:var(--gold);':''}" onclick="selectChartSetup(-1)">● Live</button>`;
@@ -827,7 +882,7 @@ function renderSetupChips() {
     const col = isL ? "var(--green)" : "var(--red)", act = selectedSetupIdx === i ? "border-color:var(--gold);background:rgba(250,204,21,0.12);" : "";
     return `<button class="chart-ctrl-btn" style="font-size:10px;padding:3px 7px;color:${col};${act}" onclick="selectChartSetup(${i})">${isL?'▲':'▼'} #${i+1} ${tag}</button>`;
   }).join("");
-  bar.innerHTML = liveBtn + (chips || `<span class="sub" style="font-size:10px;margin:0;">SMC CHoCH/MSS/BOS Live</span>`);
+  bar.innerHTML = liveBtn + (chips || `<span class="sub" style="font-size:10px;margin:0;">SMC + Order Flow Live</span>`);
 }
   function applySetupLines(v, idx) {
   if (!candleSeries) return;
@@ -835,6 +890,7 @@ function renderSetupChips() {
   const adj = p => p + spreadOffset, banner = document.getElementById("setupBanner");
   const addL = (p, title, color, style = 2) => { if (p) chartPriceLines.push(candleSeries.createPriceLine({ price: adj(p), color, lineWidth: 1, lineStyle: style, axisLabelVisible: true, title })); };
   const smcMarks = (v.smc?.events || []).map(e => ({ time: e.endTime, position: e.bullish ? "aboveBar" : "belowBar", color: e.type === "MSS+FVG" ? (e.bullish ? "#22C55E" : "#EF4444") : e.type === "CHoCH" ? "#38BDF8" : "#FACC15", shape: e.bullish ? "arrowUp" : "arrowDown", text: e.type }));
+  const flowMarks = showFlow ? (v.orderFlow?.markers || []) : [];
   if (idx >= 0 && chartSetups[idx]) {
     const s = chartSetups[idx], rD = Math.abs(s.entry - s.sl), tp3 = s.side === "BUY LONG" ? s.entry + rD * 4.0 : s.entry - rD * 4.0;
     addL(s.entry, `#${idx+1} ENTRY`, "#FACC15", 0); addL(s.sl, `#${idx+1} SL`, "#EF4444", 0);
@@ -845,30 +901,37 @@ function renderSetupChips() {
     if (s.exitTime && s.exitTime !== s.entryTime) mList.push({ time: s.exitTime, position: s.side === "BUY LONG" ? "aboveBar" : "belowBar", color: s.win ? "#22C55E" : "#EF4444", shape: "circle", text: s.win ? "WIN" : "LOSS" });
     candleSeries.setMarkers(mList.filter(m => m.time >= v.candles[0].t).sort((a, b) => a.time - b.time));
     const st = s.win === undefined ? "ACTIVE" : (s.win ? `WIN +${s.pnl.toFixed(2)}%` : `LOSS ${s.pnl.toFixed(2)}%`);
-    if (banner) banner.textContent = `#${idx+1} ${s.side} (${st}) • SL $${fmt(adj(s.sl))} | TP1 $${fmt(adj(s.tp1))} | TP2 $${fmt(adj(s.tp2))} | TP3 $${fmt(adj(tp3))}`;
+    if (banner) banner.textContent = `#${idx+1} ${s.side} (${st}) • SL $${fmt(adj(s.sl))} | TP1 $${fmt(adj(s.tp1))} | TP2 $${fmt(adj(s.tp2))}`;
     const bIn = v.candles.findIndex(c => c.t >= s.entryTime), bOut = s.exitTime ? v.candles.findIndex(c => c.t >= s.exitTime) : v.candles.length - 1;
     if (bIn >= 0 && lwChart) lwChart.timeScale().setVisibleLogicalRange({ from: Math.max(0, bIn - 12), to: Math.min(v.candles.length + 3, Math.max(bIn + 25, (bOut >= 0 ? bOut : v.candles.length - 1) + 12)) });
   } else {
     const topM = chartSetups.slice(0, 3).map((s, i) => ({ time: s.entryTime, position: s.side === "BUY LONG" ? "belowBar" : "aboveBar", color: s.side === "BUY LONG" ? "#22C55E" : "#EF4444", shape: s.side === "BUY LONG" ? "arrowUp" : "arrowDown", text: `${s.side === "BUY LONG" ? "L" : "S"}${i + 1}` }));
-    candleSeries.setMarkers([...smcMarks, ...topM].filter(m => m.time >= v.candles[0].t).sort((a, b) => a.time - b.time));
+    candleSeries.setMarkers([...smcMarks, ...flowMarks, ...topM].filter(m => m.time >= v.candles[0].t).sort((a, b) => a.time - b.time));
     addL(v.entry, "ENTRY", "#FACC15", 0); addL(v.sl, "SL", "#EF4444", 0);
     addL(v.tp1, "TP1", "#22C55E", 2); addL(v.tp2, "TP2", "#22C55E", 2); addL(v.tp3, "TP3", "#22C55E", 2);
-    if (v.pdh) addL(v.pdh, "PDH", "#FB7185", 1); if (v.pdl) addL(v.pdl, "PDL", "#34D399", 1);
+    if (showFib && v.fib) { addL(v.fib.f382, "FIB 0.382", "#A78BFA", 3); addL(v.fib.f500, "FIB 0.500", "#C084FC", 2); addL(v.fib.f618, "FIB 0.618", "#F59E0B", 1); addL(v.fib.f786, "FIB 0.786", "#818CF8", 3); }
     if (v.liq.topAskWall) addL(v.liq.topAskWall.price, `OB ASK ${fmtUsd(v.liq.topAskWall.usd)}`, "#F87171", 3);
     if (v.liq.topBidWall) addL(v.liq.topBidWall.price, `OB BID ${fmtUsd(v.liq.topBidWall.usd)}`, "#4ADE80", 3);
-    if (v.nearFvg) { addL(v.nearFvg.top, "FVG", "#EAB308", 3); addL(v.nearFvg.bottom, "FVG", "#EAB308", 3); }
-    if (banner) banner.textContent = `SMC Live: ${v.structConf} • BOS / CHoCH / MSS+FVG marked on chart`;
+    if (banner) banner.textContent = `SMC: ${v.structConf} • BOS / CHoCH / MSS+FVG`;
   }
 }
 function selectChartSetup(idx) { selectedSetupIdx = idx; renderSetupChips(); if (state.activeVerdict) applySetupLines(state.activeVerdict, idx); if (idx === -1) resetChartZoom(); }
 function jumpToTradeChart(idx) { switchTab("edge", document.querySelectorAll(".nav-btn")[2]); if (!proSub.active) return; setTimeout(() => { selectChartSetup(idx); const c = document.getElementById("lwChartCard"); if (c) c.scrollIntoView({ behavior: "smooth", block: "center" }); }, 80); }
 function drawInteractiveChart(v) {
   const box = document.getElementById("lwChartBox"); if (!box || typeof LightweightCharts === "undefined") return;
-  if (lwChart) { lwChart.remove(); lwChart = null; } smcLineSeries = [];
+  if (lwChart) { lwChart.remove(); lwChart = null; } smcLineSeries = []; volSeries = null;
+  const fb = document.getElementById("fibBtn"), flb = document.getElementById("flowBtn");
+  if (fb) fb.style.borderColor = showFib ? "var(--gold)" : "var(--border)";
+  if (flb) flb.style.borderColor = showFlow ? "var(--gold)" : "var(--border)";
   const prec = v.price >= 100 ? 2 : v.price >= 1 ? 4 : 6, minMove = 1 / Math.pow(10, prec), adj = p => p + spreadOffset;
-  lwChart = LightweightCharts.createChart(box, { width: box.clientWidth, height: 290, layout: { background: { type: "solid", color: "#14171D" }, textColor: "#94A3B8" }, grid: { vertLines: { color: "rgba(35,40,50,0.6)" }, horzLines: { color: "rgba(35,40,50,0.6)" } }, timeScale: { timeVisible: true, secondsVisible: false, borderColor: "#232832" }, rightPriceScale: { borderColor: "#232832" }, handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false }, handleScale: { pinch: true, mouseWheel: true, axisPressedMouseMove: true } });
+  lwChart = LightweightCharts.createChart(box, { width: box.clientWidth, height: 290, layout: { background: { type: "solid", color: "#14171D" }, textColor: "#94A3B8" }, grid: { vertLines: { color: "rgba(35,40,50,0.6)" }, horzLines: { color: "rgba(35,40,50,0.6)" } }, timeScale: { timeVisible: true, secondsVisible: false, borderColor: "#232832" }, rightPriceScale: { borderColor: "#232832", scaleMargins: { top: 0.08, bottom: showFlow ? 0.22 : 0.05 } }, handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false }, handleScale: { pinch: true, mouseWheel: true, axisPressedMouseMove: true } });
   candleSeries = lwChart.addCandlestickSeries({ upColor: "#22C55E", downColor: "#EF4444", borderUpColor: "#22C55E", borderDownColor: "#EF4444", wickUpColor: "#22C55E", wickDownColor: "#EF4444", priceFormat: { type: "price", precision: prec, minMove } });
   candleSeries.setData(v.candles.map(c => ({ time: c.t, open: adj(c.o), high: adj(c.h), low: adj(c.l), close: adj(c.c) })));
+  if (showFlow && v.orderFlow) {
+    volSeries = lwChart.addHistogramSeries({ priceFormat: { type: "volume" }, priceScaleId: "vol" });
+    lwChart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.80, bottom: 0 } });
+    volSeries.setData(v.orderFlow.bars);
+  }
   lwChart.addLineSeries({ color: "#FACC15", lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false }).setData(v.candles.map((c, i) => ({ time: c.t, value: adj(v.e10[i]) })));
   lwChart.addLineSeries({ color: "#A855F7", lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false }).setData(v.candles.map((c, i) => ({ time: c.t, value: adj(v.vw20[i]) })));
   (v.smc?.events || []).forEach(e => {
@@ -880,12 +943,17 @@ function drawInteractiveChart(v) {
   chartSetups = [v.proHistory?.active, ...(v.proHistory?.completed || [])].filter(Boolean);
   selectedSetupIdx = -1; renderSetupChips();
   const stepSec = v.candles.length >= 2 ? (v.candles[1].t - v.candles[0].t) : 900;
-  lwChart.subscribeClick(p => { if (!p.time) return; const i = chartSetups.slice(0, 3).findIndex(s => Math.abs(s.entryTime - p.time) <= stepSec * 2); if (i !== -1) selectChartSetup(i); });
+  const updateFlowBanner = (t) => {
+    const f = v.orderFlow?.byTime?.[t], fbEl = document.getElementById("flowBanner");
+    if (f && fbEl) fbEl.innerHTML = `Candle Flow (${fmtTime(t)}): <b style="color:var(--green)">Buy ${fmtUsd(f.buyUsd)} (${f.buyPct}%)</b> vs <b style="color:var(--red)">Sell ${fmtUsd(f.sellUsd)}</b> • <b style="color:var(--gold)">[${f.tag}]</b>`;
+  };
+  lwChart.subscribeCrosshairMove(p => { if (p.time) updateFlowBanner(p.time); });
+  lwChart.subscribeClick(p => { if (!p.time) return; updateFlowBanner(p.time); const i = chartSetups.slice(0, 3).findIndex(s => Math.abs(s.entryTime - p.time) <= stepSec * 2); if (i !== -1) selectChartSetup(i); });
   applySetupLines(v, -1); resetChartZoom();
-}
-function zoomChart(factor) { if (!lwChart) return; const ts = lwChart.timeScale(), r = ts.getVisibleLogicalRange(); if (r) ts.setVisibleLogicalRange({ from: r.to - Math.min(280, Math.max(12, (r.to - r.from) * factor)), to: r.to }); }
+  }
+  function zoomChart(factor) { if (!lwChart) return; const ts = lwChart.timeScale(), r = ts.getVisibleLogicalRange(); if (r) ts.setVisibleLogicalRange({ from: r.to - Math.min(280, Math.max(12, (r.to - r.from) * factor)), to: r.to }); }
 function resetChartZoom() { const n = state.activeVerdict ? state.activeVerdict.candles.length : 60; if (lwChart) lwChart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 60), to: n + 3 }); }
-function toggleChartFullscreen() { const card = document.getElementById("lwChartCard"), box = document.getElementById("lwChartBox"), btn = document.getElementById("fsBtn"); if (!card || !box) return; const isFs = card.classList.toggle("fullscreen"); if (btn) btn.textContent = isFs ? "✕ Exit" : "⛶ Full"; setTimeout(() => { if (lwChart) { lwChart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: isFs } }); lwChart.resize(box.clientWidth, isFs ? box.clientHeight : 290); } }, 60); }
+function toggleChartFullscreen() { const card = document.getElementById("lwChartCard"), box = document.getElementById("lwChartBox"), btn = document.getElementById("fsBtn"); if (!card || !box) return; const isFs = card.classList.toggle("fullscreen"); if (btn) btn.textContent = isFs ? "✕ Exit" : "⛶"; setTimeout(() => { if (lwChart) { lwChart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: isFs } }); lwChart.resize(box.clientWidth, isFs ? box.clientHeight : 290); } }, 60); }
 window.addEventListener("resize", () => { const c = document.getElementById("lwChartCard"), b = document.getElementById("lwChartBox"); if (lwChart && c && b) lwChart.resize(b.clientWidth, c.classList.contains("fullscreen") ? b.clientHeight : 290); });
 function setTvFeed(feed) { tvFeed = feed; renderProChart(true); }
 function renderProChart(force = false) {
@@ -947,4 +1015,3 @@ refreshAll();
 </script>
 </body>
 </html>
-  
